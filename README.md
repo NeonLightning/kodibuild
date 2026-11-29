@@ -4,7 +4,7 @@ Install the Terminal 80 build from Kodi 21 (Omega).
 
 1. Enable **Unknown sources** in **Settings → System → Add-ons**.
 2. Add `https://neonlightning.github.io/kodibuild/` as a source in Kodi's File Manager.
-3. Open **Add-ons → Install from zip file**, select the source, and install `repository.terminal80.build-1.0.0.zip`.
+3. Open **Add-ons → Install from zip file**, select the source, and install `repository.terminal80.build-1.0.1.zip`.
 4. Open **Install from repository → Terminal 80 Build Repository → Program add-ons → Terminal 80 Build Wizard**, install it, then choose **Open**.
 
 If you already use the **NeonLightning Repository** from `https://neonlightning.github.io/repo/`, refresh that repository and install the wizard from its **Program add-ons** section.
