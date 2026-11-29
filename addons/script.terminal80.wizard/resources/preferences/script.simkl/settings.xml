@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<settings version="2">
+  <setting id="scr-pct">90</setting>
+  <setting id="auto_import">true</setting>
+  <setting id="auto_import_hours">1</setting>
+  <setting id="continue_watching">true</setting>
+  <setting id="exclude_livetv">false</setting>
+</settings>
