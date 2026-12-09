@@ -1,0 +1,10 @@
+<shortcuts>
+	<shortcut>
+		<defaultID>script.program.vacuumtube.launcher</defaultID>
+		<label>VacuumTube Launcher</label>
+		<label2>Program</label2>
+		<icon>DefaultAddon.png</icon>
+		<thumb>special://skin/extras/icons/director.png</thumb>
+		<action>RunAddOn(script.program.vacuumtube.launcher)</action>
+		</shortcut>
+	</shortcuts>

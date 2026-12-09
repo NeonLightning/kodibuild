@@ -3,14 +3,16 @@
 Install the Terminal 80 build from Kodi 21 (Omega).
 
 1. Enable **Unknown sources** in **Settings → System → Add-ons**.
-2. Add `https://neonlightning.github.io/kodibuild/` as a source in Kodi's File Manager.
-3. Open **Add-ons → Install from zip file**, select the source, and install `repository.terminal80.build-1.0.1.zip`.
+2. Add https://neonlightning.github.io/kodibuild/ as a source in Kodi's File Manager.
+3. Open **Add-ons → Install from zip file**, select the source, and install repository.terminal80.build-1.0.1.zip.
 4. Open **Install from repository → Terminal 80 Build Repository → Program add-ons → Terminal 80 Build Wizard**, install it, then choose **Open**.
 
-If you already use the **NeonLightning Repository** from `https://neonlightning.github.io/repo/`, refresh that repository and install the wizard from its **Program add-ons** section.
+If you already use the **NeonLightning Repository** from https://neonlightning.github.io/repo/, refresh that repository and install the wizard from its **Program add-ons** section.
 
-Use the wizard on a fresh Kodi 21 profile for the intended layout. It verifies packages before copying them, enables the add-ons through Kodi, and offers to switch to Terminal 80. Existing add-on versions and account settings are preserved. Settings files that the wizard replaces are backed up under `special://profile/addon_data/script.terminal80.wizard/backups/`. Kodi may show first-run add-on notices and ask you to confirm the skin change. If the Home menu reload interrupts the first skin switch, the wizard offers a second attempt.
+Use the wizard on a fresh Kodi 21 profile for the intended layout. It verifies packages before copying them, enables the add-ons through Kodi, and offers to switch to Terminal 80. Existing add-on versions and account settings are preserved. Settings files that the wizard replaces are backed up under special://profile/addon_data/script.terminal80.wizard/backups/. Kodi may show first-run add-on notices and ask you to confirm the skin change. If the Home menu reload interrupts the first skin switch, the wizard offers a second attempt.
 
-The package includes selected skin, menu, Umbrella, POV, and SIMKL preferences. It downloads third-party add-ons from their original repositories using the locked versions and SHA-256 hashes in `addons/script.terminal80.wizard/resources/addons-lock.json`. Users supply their own accounts, sources, and hardware settings. Platform-specific binary add-ons, such as InputStream Adaptive, use the platform's normal installation method.
+Version 1.1.0 snapshots the current Terminal 80 skin and Home menu, and installs the selected streaming add-ons from the checksum-pinned list in addons/script.terminal80.wizard/resources/addons-lock.json. Umbrella, POV, and Simkl account settings and state are not included. Users sign in and configure their own accounts, sources, and hardware after installation. The export contains no logins, passwords, tokens, or API keys. Platform-specific binary add-ons, such as InputStream Adaptive, use the platform's normal installation method.
 
-Run `python3 tools/build_repository.py` to rebuild the GitHub Pages files in `docs/`. The icon is from [Terminal 80](https://github.com/NeonLightning/kodiskin), which derives from Eminence 2.0 by jurialmunkey under CC BY-NC-SA 3.0.
+The separate [VacuumTube Launcher add-on](https://github.com/NeonLightning/vacuumtube-launcher) is included in the install list and is also available from the [NeonLightning Kodi repository](https://neonlightning.github.io/repo/).
+
+Run python3 tools/build_repository.py to rebuild the GitHub Pages files in docs/. The icon is from [Terminal 80](https://github.com/NeonLightning/kodiskin), which derives from Eminence 2.0 by jurialmunkey under CC BY-NC-SA 3.0.

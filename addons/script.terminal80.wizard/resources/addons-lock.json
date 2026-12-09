@@ -1,10 +1,10 @@
 [
   {
     "id": "skin.terminal80",
-    "version": "1.0.16",
+    "version": "1.0.25",
     "origin": "repository.neonlightning",
-    "url": "https://raw.githubusercontent.com/NeonLightning/kodiskin/main/skin.terminal80/skin.terminal80-1.0.16.zip",
-    "sha256": "40eae420073dd03f61e87987e3c440fcc4d4a0e702e966c9cf71e752022d8e8e",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/skin.terminal80/skin.terminal80-1.0.25.zip",
+    "sha256": "63d8823da78a19401cf7e25c5fd17fff6955648c56a87c73ec4c101666787a1c",
     "folder": "skin.terminal80"
   },
   {
@@ -129,27 +129,19 @@
   },
   {
     "id": "plugin.video.umbrella",
-    "version": "6.8.02",
+    "version": "6.8.04",
     "origin": "repository.umbrella",
-    "url": "https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io/master/omega/zips/plugin.video.umbrella/plugin.video.umbrella-6.8.02.zip",
-    "sha256": "30a437e8cf87f92447305e31f9b943f2c623c4e494010a89f283dce78782a5a5",
+    "url": "https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io/master/omega/zips/plugin.video.umbrella/plugin.video.umbrella-6.8.04.zip",
+    "sha256": "f1a599721c53d6c35c180734d5d004461979833c7f8b397e69aa617892eb1da4",
     "folder": "plugin.video.umbrella"
   },
   {
     "id": "plugin.video.pov",
-    "version": "6.11.04",
+    "version": "6.12.08",
     "origin": "repository.kodifitzwell",
-    "url": "https://kodifitzwell.github.io/repo/plugin.video.pov/plugin.video.pov-6.11.04.zip",
-    "sha256": "830a09f6340e03084bec3f19b2d941342a18484699572c3704fe09cc021aa0b2",
+    "url": "https://raw.githubusercontent.com/kodifitzwell/repo/master/plugin.video.pov/plugin.video.pov-6.12.08.zip",
+    "sha256": "b56306a8b720847d14ec746c41e2a25aed63483b452767b45bfee3a17d48f347",
     "folder": "plugin.video.pov"
-  },
-  {
-    "id": "script.module.magneto",
-    "version": "6.11.01",
-    "origin": "repository.kodifitzwell",
-    "url": "https://kodifitzwell.github.io/repo/script.module.magneto/script.module.magneto-6.11.01.zip",
-    "sha256": "2170ee5670c27fc75ddd0ba4677112cfd2a924b56379de1e97fd44de69cb83bc",
-    "folder": "script.module.magneto"
   },
   {
     "id": "script.simkl",
@@ -169,10 +161,10 @@
   },
   {
     "id": "script.module.slyguy",
-    "version": "0.87.7",
+    "version": "0.87.8",
     "origin": "repository.slyguy",
-    "url": "https://slyguy.uk/.repo/repository.slyguy/script.module.slyguy/script.module.slyguy-0.87.7.zip",
-    "sha256": "c4d6537025d355aefcd06760c2a732687d5dd7a161540c4876a950537418ba06",
+    "url": "https://raw.githubusercontent.com/matthuisman/slyguy.addons/refs/heads/master/script.module.slyguy/script.module.slyguy-0.87.8.zip",
+    "sha256": "4a6942c6c3fd0a17b20400b82011e4fcb62644c14e1b3ab91d473252fa3073e3",
     "folder": "script.module.slyguy"
   },
   {
@@ -217,10 +209,10 @@
   },
   {
     "id": "repository.neonlightning",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "origin": "repository.neonlightning",
-    "url": "https://neonlightning.github.io/repo/repository.neonlightning-1.0.0.zip",
-    "sha256": "ccc86bbcf74331a0c7dabc69e4c752b47181c89ac00d37d98818f0d12570baff",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/repository.neonlightning/repository.neonlightning-1.0.1.zip",
+    "sha256": "ba460e0a60b655c1d8981dd0ba15e15d8372c3346153594c0495b9d1e85d40c1",
     "folder": "repository.neonlightning"
   },
   {
@@ -238,5 +230,93 @@
     "url": "https://kodifitzwell.github.io/repo/repository.kodifitzwell-0.0.1.zip",
     "sha256": "de3e29f3eb22de2fd568d4af284a96da66c9ae212d5429f68cb64298f26a9299",
     "folder": "repository.kodifitzwell"
+  },
+  {
+    "id": "plugin.video.jellycon",
+    "version": "1.1.0+py3",
+    "origin": "repository.neonlightning",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/plugin.video.jellycon/plugin.video.jellycon-1.1.0+py3.zip",
+    "sha256": "fe98bd207433e55dd64bbe0bafe85094bcc9a5ed079b6f71ce9d87b3e846ebb7",
+    "folder": "plugin.video.jellycon"
+  },
+  {
+    "id": "plugin.video.jellyfin",
+    "version": "2.2.0+py3",
+    "origin": "repository.neonlightning",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/plugin.video.jellyfin/plugin.video.jellyfin-2.2.0+py3.zip",
+    "sha256": "58cc72c0eedc624a98a255f5c95c64b6e0f6f906c9666d0893fee152eb4fb8b1",
+    "folder": "plugin.video.jellyfin"
+  },
+  {
+    "id": "plugin.video.youtube",
+    "version": "7.4.4a",
+    "origin": "repository.neonlightning",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/plugin.video.youtube/plugin.video.youtube-7.4.4a.zip",
+    "sha256": "eb0e5b5ee81661d4b6f84515c81531fc9918c3085e213d1135a590c71cec7d19",
+    "folder": "plugin.video.youtube"
+  },
+  {
+    "id": "script.module.dateutil",
+    "version": "2.8.2",
+    "origin": "repository.neonlightning",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/script.module.dateutil/script.module.dateutil-2.8.2.zip",
+    "sha256": "4f264a82986bcdd6880a73a894b263a7750e3e4f2b27a0f511bf82347ac5b2db",
+    "folder": "script.module.dateutil"
+  },
+  {
+    "id": "script.module.websocket",
+    "version": "1.6.4",
+    "origin": "repository.neonlightning",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/script.module.websocket/script.module.websocket-1.6.4.zip",
+    "sha256": "cf9fd6754bd7ca7197c0b72eab287efc4b76e5e71ece2656bb96362505b9ba49",
+    "folder": "script.module.websocket"
+  },
+  {
+    "id": "script.module.typing_extensions",
+    "version": "4.7.1",
+    "origin": "repository.neonlightning",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/script.module.typing_extensions/script.module.typing_extensions-4.7.1.zip",
+    "sha256": "669f1fd9d149ece899eb88462d95b3ab6bb54c19fce6d3b58c61152d1135d66e",
+    "folder": "script.module.typing_extensions"
+  },
+  {
+    "id": "script.module.kodi-six",
+    "version": "0.1.3.1",
+    "origin": "repository.neonlightning",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/script.module.kodi-six/script.module.kodi-six-0.1.3.1.zip",
+    "sha256": "236a7a912641805e146b605c8c29ef413d748ef3f4ddf8aa8c414717d9831383",
+    "folder": "script.module.kodi-six"
+  },
+  {
+    "id": "script.module.six",
+    "version": "1.16.0+matrix.1",
+    "origin": "repository.neonlightning",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/script.module.six/script.module.six-1.16.0+matrix.1.zip",
+    "sha256": "4197f7773f75ab9f16b3c920195acbb8b8b151b4b3c8c3e14fc4876e764e3860",
+    "folder": "script.module.six"
+  },
+  {
+    "id": "script.module.inputstreamhelper",
+    "version": "0.8.6",
+    "origin": "repository.neonlightning",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/script.module.inputstreamhelper/script.module.inputstreamhelper-0.8.6.zip",
+    "sha256": "29452453a9d2811705ca4665a05ec43549c808bb7b61297cc34b53055ad87705",
+    "folder": "script.module.inputstreamhelper"
+  },
+  {
+    "id": "plugin.video.anicli.couch",
+    "version": "0.4.17",
+    "origin": "repository.neonlightning",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/plugin.video.anicli.couch/plugin.video.anicli.couch-0.4.17.zip",
+    "sha256": "3aa98c54c99999d118dca604ecb5d8b6d6a932854ea4b163eda634ee4bd8c83b",
+    "folder": "plugin.video.anicli.couch"
+  },
+  {
+    "id": "script.program.vacuumtube.launcher",
+    "version": "1.0.4",
+    "origin": "repository.neonlightning",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/script.program.vacuumtube.launcher/script.program.vacuumtube.launcher-1.0.4.zip",
+    "sha256": "e78f13200da98a51f8a5e79c13abcd0aa324cf7df674df92789f3fd44cd3a48e",
+    "folder": "script.program.vacuumtube.launcher"
   }
 ]
