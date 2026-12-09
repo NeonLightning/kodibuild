@@ -1,227 +1,11 @@
 [
   {
-    "id": "skin.terminal80",
-    "version": "1.0.25",
-    "origin": "repository.neonlightning",
-    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/skin.terminal80/skin.terminal80-1.0.25.zip",
-    "sha256": "63d8823da78a19401cf7e25c5fd17fff6955648c56a87c73ec4c101666787a1c",
-    "folder": "skin.terminal80"
-  },
-  {
-    "id": "script.skinshortcuts",
-    "version": "2.0.3",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/script.skinshortcuts/script.skinshortcuts-2.0.3.zip",
-    "sha256": "e6bc31d1c470f858366856037f7723688506ebdb438ebb789dd303fd30fc809c",
-    "folder": "script.skinshortcuts"
-  },
-  {
-    "id": "script.module.unidecode",
-    "version": "1.3.6",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/script.module.unidecode/script.module.unidecode-1.3.6.zip",
-    "sha256": "f66257736002b479f9e109259d691113412a7f2215139aa5534d795d8d6925a7",
-    "folder": "script.module.unidecode"
-  },
-  {
-    "id": "script.module.simpleeval",
-    "version": "0.9.13",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/script.module.simpleeval/script.module.simpleeval-0.9.13.zip",
-    "sha256": "191591b4da84aad32e01a96be0c989ba1a96ffe3be15b28cdd2152eb6927bced",
-    "folder": "script.module.simpleeval"
-  },
-  {
-    "id": "plugin.video.themoviedb.helper",
-    "version": "5.4.16",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/plugin.video.themoviedb.helper/plugin.video.themoviedb.helper-5.4.16.zip",
-    "sha256": "3e79b35ff103bf86cb99747dd092e22565af269d571beadab7ab40f86e9238dc",
-    "folder": "plugin.video.themoviedb.helper"
-  },
-  {
-    "id": "script.module.requests",
-    "version": "2.31.0",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/script.module.requests/script.module.requests-2.31.0.zip",
-    "sha256": "a5704f0fd7afb4154e1beea9b5f05a002bcd75fa581a1e5fd15ece39bf2bd38a",
-    "folder": "script.module.requests"
-  },
-  {
-    "id": "script.module.certifi",
-    "version": "2023.5.7",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/script.module.certifi/script.module.certifi-2023.5.7.zip",
-    "sha256": "c16d4cd2efe6e57dbb5e8d71a9beb3af213b1e3d717e8b0b24f0cbdc4c645070",
-    "folder": "script.module.certifi"
-  },
-  {
-    "id": "script.module.chardet",
-    "version": "5.1.0",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/script.module.chardet/script.module.chardet-5.1.0.zip",
-    "sha256": "d5010fc55a9523d86a306ae9e6a8dea0e3248fe079b9ed37280fe86110cd766a",
-    "folder": "script.module.chardet"
-  },
-  {
-    "id": "script.module.idna",
-    "version": "3.10.0",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/script.module.idna/script.module.idna-3.10.0.zip",
-    "sha256": "c4ff34dbfab2736e9214a374d331bd6f558d8b3fea8eb7902e210749509242b3",
-    "folder": "script.module.idna"
-  },
-  {
-    "id": "script.module.urllib3",
-    "version": "2.2.3",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/script.module.urllib3/script.module.urllib3-2.2.3.zip",
-    "sha256": "740b2d63bb50eee9fb35f01c567ec8d3588c5bbd548e2b8d280932be30d82f53",
-    "folder": "script.module.urllib3"
-  },
-  {
-    "id": "script.module.addon.signals",
-    "version": "0.0.6+matrix.1",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/script.module.addon.signals/script.module.addon.signals-0.0.6+matrix.1.zip",
-    "sha256": "a41629f328429d08d79ef3c8b59c93d6f4c06b1a6e76806babd44f2457a9a1fb",
-    "folder": "script.module.addon.signals"
-  },
-  {
-    "id": "script.module.jurialmunkey",
-    "version": "0.2.28",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/script.module.jurialmunkey/script.module.jurialmunkey-0.2.28.zip",
-    "sha256": "99bbad7b9eefc587042d6b605a55f3a20dfbc78fef1d7bd79507f9c8d9dd7172",
-    "folder": "script.module.jurialmunkey"
-  },
-  {
-    "id": "script.module.infotagger",
-    "version": "0.0.8",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/script.module.infotagger/script.module.infotagger-0.0.8.zip",
-    "sha256": "9aca0c1284c6a969e5ca49650f03f575935ec08f1c51302ec877beeca279c4a8",
-    "folder": "script.module.infotagger"
-  },
-  {
-    "id": "script.module.beautifulsoup4",
-    "version": "4.12.2",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/script.module.beautifulsoup4/script.module.beautifulsoup4-4.12.2.zip",
-    "sha256": "20e7e56c9f2575bc3977b7d1c875a4a56163b789a4c088a561d988f4c64fd3cd",
-    "folder": "script.module.beautifulsoup4"
-  },
-  {
-    "id": "script.module.soupsieve",
-    "version": "2.4.1",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/script.module.soupsieve/script.module.soupsieve-2.4.1.zip",
-    "sha256": "dd8c8f17c3c8e8a87b700d2c076f6771a81b08e3ba313bb5c64ddc1500788d8b",
-    "folder": "script.module.soupsieve"
-  },
-  {
-    "id": "script.image.resource.select",
-    "version": "3.0.2",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/script.image.resource.select/script.image.resource.select-3.0.2.zip",
-    "sha256": "848a816b27c4bc5560bcd0cbdee8277ebd23bf43e96891fdec098500393838b2",
-    "folder": "script.image.resource.select"
-  },
-  {
-    "id": "plugin.video.umbrella",
-    "version": "6.8.04",
-    "origin": "repository.umbrella",
-    "url": "https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io/master/omega/zips/plugin.video.umbrella/plugin.video.umbrella-6.8.04.zip",
-    "sha256": "f1a599721c53d6c35c180734d5d004461979833c7f8b397e69aa617892eb1da4",
-    "folder": "plugin.video.umbrella"
-  },
-  {
-    "id": "plugin.video.pov",
-    "version": "6.12.08",
-    "origin": "repository.kodifitzwell",
-    "url": "https://raw.githubusercontent.com/kodifitzwell/repo/master/plugin.video.pov/plugin.video.pov-6.12.08.zip",
-    "sha256": "b56306a8b720847d14ec746c41e2a25aed63483b452767b45bfee3a17d48f347",
-    "folder": "plugin.video.pov"
-  },
-  {
-    "id": "script.simkl",
-    "version": "4.0.0",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/script.simkl/script.simkl-4.0.0.zip",
-    "sha256": "9a7020bfe41a4d5da1c044a6906f8876868930ff2a7c0f794e7f4a8ae14e5911",
-    "folder": "script.simkl"
-  },
-  {
-    "id": "slyguy.pbs.live",
-    "version": "0.2.5",
-    "origin": "repository.slyguy",
-    "url": "https://slyguy.uk/.repo/repository.slyguy/slyguy.pbs.live/slyguy.pbs.live-0.2.5.zip",
-    "sha256": "b87c7c7a4882b028870cb19a22223f0a0a1db7e550c05ab10c628ed27b9b3d7a",
-    "folder": "slyguy.pbs.live"
-  },
-  {
-    "id": "script.module.slyguy",
-    "version": "0.87.8",
-    "origin": "repository.slyguy",
-    "url": "https://raw.githubusercontent.com/matthuisman/slyguy.addons/refs/heads/master/script.module.slyguy/script.module.slyguy-0.87.8.zip",
-    "sha256": "4a6942c6c3fd0a17b20400b82011e4fcb62644c14e1b3ab91d473252fa3073e3",
-    "folder": "script.module.slyguy"
-  },
-  {
-    "id": "slyguy.dependencies",
-    "version": "0.0.30",
-    "origin": "repository.slyguy",
-    "url": "https://slyguy.uk/.repo/repository.slyguy/slyguy.dependencies/slyguy.dependencies-0.0.30.zip",
-    "sha256": "ff651f4ca1a6afb963868dc0a962064236b5c9c726a04b9425e43916fb3cb7f2",
-    "folder": "slyguy.dependencies"
-  },
-  {
-    "id": "repository.slyguy",
-    "version": "0.0.9",
-    "origin": "repository.slyguy",
-    "url": "https://slyguy.uk/.repo/repository.slyguy/repository.slyguy/repository.slyguy-0.0.9.zip",
-    "sha256": "079915885866a5cbb8f17191c5ee8f7d044d7a9e788e96d116c9f1bc8bb4c3c0",
-    "folder": "repository.slyguy"
-  },
-  {
-    "id": "slyguy.pluto.tv.provider",
-    "version": "0.7.13",
-    "origin": "repository.slyguy",
-    "url": "https://slyguy.uk/.repo/repository.slyguy/slyguy.pluto.tv.provider/slyguy.pluto.tv.provider-0.7.13.zip",
-    "sha256": "6a77d6dfdfc052066cd939ef0fdf24809e5770aa7dfa47c20113dd413e2f830b",
-    "folder": "slyguy.pluto.tv.provider"
-  },
-  {
-    "id": "resource.images.studios.coloured",
-    "version": "0.0.24",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/resource.images.studios.coloured/resource.images.studios.coloured-0.0.24.zip",
-    "sha256": "de985b7c671e1f171f8ac8a71a9f24f035ffabebaeee3c3a173e570d8b3c50d6",
-    "folder": "resource.images.studios.coloured"
-  },
-  {
-    "id": "resource.images.moviegenreicons.transparent",
-    "version": "0.0.6",
-    "origin": "repository.xbmc.org",
-    "url": "https://mirrors.kodi.tv/addons/omega/resource.images.moviegenreicons.transparent/resource.images.moviegenreicons.transparent-0.0.6.zip",
-    "sha256": "7eb1f9f85a0e1b501997d26e206790c284be821cf7cec7fae9b369b1260a342c",
-    "folder": "resource.images.moviegenreicons.transparent"
-  },
-  {
-    "id": "repository.neonlightning",
-    "version": "1.0.1",
-    "origin": "repository.neonlightning",
-    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/repository.neonlightning/repository.neonlightning-1.0.1.zip",
-    "sha256": "ba460e0a60b655c1d8981dd0ba15e15d8372c3346153594c0495b9d1e85d40c1",
-    "folder": "repository.neonlightning"
-  },
-  {
-    "id": "repository.umbrella",
-    "version": "2.2.6",
-    "origin": "repository.umbrella",
-    "url": "https://umbrellaplug.github.io/repository.umbrella-2.2.6.zip",
-    "sha256": "055105e00c7da090cc124947bc5c5e9cdae310f8687fc4c16f83d51b89750128",
-    "folder": "repository.umbrellaplug.github.io"
+    "id": "repository.jellyfin.kodi",
+    "version": "1.0.0",
+    "origin": "repository.jellyfin.kodi",
+    "url": "https://kodi.jellyfin.org/repository.jellyfin.kodi.zip",
+    "sha256": "7409807249c9cc43c6b3b0df3fb9baa380bc62afcc8ad464444a95261a437ba6",
+    "folder": "repository.jellyfin.kodi"
   },
   {
     "id": "repository.kodifitzwell",
@@ -232,97 +16,88 @@
     "folder": "repository.kodifitzwell"
   },
   {
-    "id": "plugin.video.jellycon",
-    "version": "1.1.0+py3",
+    "id": "repository.neonlightning",
+    "version": "1.0.1",
     "origin": "repository.neonlightning",
-    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/plugin.video.jellycon/plugin.video.jellycon-1.1.0+py3.zip",
-    "sha256": "fe98bd207433e55dd64bbe0bafe85094bcc9a5ed079b6f71ce9d87b3e846ebb7",
-    "folder": "plugin.video.jellycon"
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/repository.neonlightning/repository.neonlightning-1.0.1.zip",
+    "sha256": "ba460e0a60b655c1d8981dd0ba15e15d8372c3346153594c0495b9d1e85d40c1",
+    "folder": "repository.neonlightning"
   },
   {
-    "id": "plugin.video.jellyfin",
-    "version": "2.2.0+py3",
-    "origin": "repository.neonlightning",
-    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/plugin.video.jellyfin/plugin.video.jellyfin-2.2.0+py3.zip",
-    "sha256": "58cc72c0eedc624a98a255f5c95c64b6e0f6f906c9666d0893fee152eb4fb8b1",
-    "folder": "plugin.video.jellyfin"
+    "id": "repository.slyguy",
+    "version": "0.0.9",
+    "origin": "repository.slyguy",
+    "url": "https://slyguy.uk/.repo/repository.slyguy/repository.slyguy/repository.slyguy-0.0.9.zip",
+    "sha256": "079915885866a5cbb8f17191c5ee8f7d044d7a9e788e96d116c9f1bc8bb4c3c0",
+    "folder": "repository.slyguy"
   },
   {
-    "id": "plugin.video.youtube",
-    "version": "7.4.4a",
-    "origin": "repository.neonlightning",
-    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/plugin.video.youtube/plugin.video.youtube-7.4.4a.zip",
-    "sha256": "eb0e5b5ee81661d4b6f84515c81531fc9918c3085e213d1135a590c71cec7d19",
-    "folder": "plugin.video.youtube"
-  },
-  {
-    "id": "script.module.dateutil",
-    "version": "2.8.2",
-    "origin": "repository.neonlightning",
-    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/script.module.dateutil/script.module.dateutil-2.8.2.zip",
-    "sha256": "4f264a82986bcdd6880a73a894b263a7750e3e4f2b27a0f511bf82347ac5b2db",
-    "folder": "script.module.dateutil"
-  },
-  {
-    "id": "script.module.websocket",
-    "version": "1.6.4",
-    "origin": "repository.neonlightning",
-    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/script.module.websocket/script.module.websocket-1.6.4.zip",
-    "sha256": "cf9fd6754bd7ca7197c0b72eab287efc4b76e5e71ece2656bb96362505b9ba49",
-    "folder": "script.module.websocket"
-  },
-  {
-    "id": "script.module.typing_extensions",
-    "version": "4.7.1",
-    "origin": "repository.neonlightning",
-    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/script.module.typing_extensions/script.module.typing_extensions-4.7.1.zip",
-    "sha256": "669f1fd9d149ece899eb88462d95b3ab6bb54c19fce6d3b58c61152d1135d66e",
-    "folder": "script.module.typing_extensions"
-  },
-  {
-    "id": "script.module.kodi-six",
-    "version": "0.1.3.1",
-    "origin": "repository.neonlightning",
-    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/script.module.kodi-six/script.module.kodi-six-0.1.3.1.zip",
-    "sha256": "236a7a912641805e146b605c8c29ef413d748ef3f4ddf8aa8c414717d9831383",
-    "folder": "script.module.kodi-six"
-  },
-  {
-    "id": "script.module.six",
-    "version": "1.16.0+matrix.1",
-    "origin": "repository.neonlightning",
-    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/script.module.six/script.module.six-1.16.0+matrix.1.zip",
-    "sha256": "4197f7773f75ab9f16b3c920195acbb8b8b151b4b3c8c3e14fc4876e764e3860",
-    "folder": "script.module.six"
-  },
-  {
-    "id": "script.module.inputstreamhelper",
-    "version": "0.8.6",
-    "origin": "repository.neonlightning",
-    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/script.module.inputstreamhelper/script.module.inputstreamhelper-0.8.6.zip",
-    "sha256": "29452453a9d2811705ca4665a05ec43549c808bb7b61297cc34b53055ad87705",
-    "folder": "script.module.inputstreamhelper"
+    "id": "repository.umbrella",
+    "version": "2.2.6",
+    "origin": "repository.umbrella",
+    "url": "https://umbrellaplug.github.io/repository.umbrella-2.2.6.zip",
+    "sha256": "055105e00c7da090cc124947bc5c5e9cdae310f8687fc4c16f83d51b89750128",
+    "folder": "repository.umbrellaplug.github.io"
   },
   {
     "id": "plugin.video.anicli.couch",
     "version": "0.4.19",
     "origin": "repository.neonlightning",
-    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/plugin.video.anicli.couch/plugin.video.anicli.couch-0.4.19.zip",
-    "sha256": "0058193af3034509ac856bbf6344a0666cdf33009b3025cf95df6b0421cefa54",
-    "folder": "plugin.video.anicli.couch",
     "platforms": [
       "linux"
     ]
   },
   {
+    "id": "plugin.video.jellycon",
+    "version": "1.1.0+py3",
+    "origin": "repository.jellyfin.kodi"
+  },
+  {
+    "id": "plugin.video.jellyfin",
+    "version": "2.2.0+py3",
+    "origin": "repository.jellyfin.kodi"
+  },
+  {
+    "id": "plugin.video.pov",
+    "version": "6.12.08",
+    "origin": "repository.kodifitzwell"
+  },
+  {
+    "id": "plugin.video.umbrella",
+    "version": "6.8.04",
+    "origin": "repository.umbrella"
+  },
+  {
+    "id": "plugin.video.youtube",
+    "version": "7.4.4a",
+    "origin": "repository.xbmc.org"
+  },
+  {
     "id": "script.program.vacuumtube.launcher",
     "version": "1.0.4",
     "origin": "repository.neonlightning",
-    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/script.program.vacuumtube.launcher/script.program.vacuumtube.launcher-1.0.4.zip",
-    "sha256": "e78f13200da98a51f8a5e79c13abcd0aa324cf7df674df92789f3fd44cd3a48e",
-    "folder": "script.program.vacuumtube.launcher",
     "platforms": [
       "linux"
     ]
+  },
+  {
+    "id": "script.simkl",
+    "version": "4.0.0",
+    "origin": "repository.xbmc.org"
+  },
+  {
+    "id": "skin.terminal80",
+    "version": "1.0.25",
+    "origin": "repository.neonlightning"
+  },
+  {
+    "id": "slyguy.pbs.live",
+    "version": "0.2.5",
+    "origin": "repository.slyguy"
+  },
+  {
+    "id": "slyguy.pluto.tv.provider",
+    "version": "0.7.13",
+    "origin": "repository.slyguy"
   }
 ]

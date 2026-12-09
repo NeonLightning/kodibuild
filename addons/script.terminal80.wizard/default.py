@@ -275,42 +275,78 @@ def install(progress):
     platform = kodi_platform()
     all_packages = json.loads((RESOURCES / "addons-lock.json").read_text(encoding="utf-8"))
     lock, unavailable = filter_packages_for_platform(all_packages, platform)
+    repositories = [item for item in lock if item["id"].startswith("repository.")]
+    requested = [item for item in lock if not item["id"].startswith("repository.")]
     profile = Path(xbmcvfs.translatePath("special://profile/addon_data"))
     addon_dir = Path(xbmcvfs.translatePath("special://home/addons"))
-    unfinished = []
-    present = installed()
-    for package in lock:
-        aid = package["id"]
-        if aid in present or (addon_dir / aid / "addon.xml").is_file():
-            continue
-        if (addon_dir / aid).exists():
-            raise RuntimeError(f"Existing incomplete add-on directory: {aid}")
-        unfinished.append(package)
     monitor = xbmc.Monitor()
     staged = prepare_preferences(profile, unavailable)
+    present = installed()
+    missing_repositories = [
+        item for item in repositories
+        if item["id"] not in present and not (addon_dir / item["id"] / "addon.xml").is_file()
+    ]
+
+    # Install repository add-ons first. Kodi then owns package selection and updates.
     with TemporaryDirectory(prefix=".terminal80-", dir=addon_dir.parent) as temporary:
         work = Path(temporary)
         with ThreadPoolExecutor(max_workers=4) as workers:
-            installed_paths = []
-            for count, path in enumerate(workers.map(lambda p: stage_package(p, work), unfinished), 1):
-                installed_paths.append(path)
-                progress.update(int(count * 85 / max(1, len(unfinished))), f"Verified {path.name}")
+            paths = []
+            for count, path in enumerate(
+                workers.map(lambda item: stage_package(item, work), missing_repositories), 1
+            ):
+                paths.append(path)
+                progress.update(
+                    int(count * 35 / max(1, len(missing_repositories))),
+                    f"Preparing repository {path.name}",
+                )
                 if progress.iscanceled() or monitor.abortRequested():
                     raise InterruptedError("Installation cancelled before applying changes.")
         if progress.iscanceled() or monitor.abortRequested():
             raise InterruptedError("Installation cancelled before applying changes.")
-        progress.update(87, "Applying the build's settings")
-        apply_preferences(staged, profile)
-        for path in installed_paths:
+        for path in paths:
             destination = addon_dir / path.name
             if destination.exists():
                 raise RuntimeError(f"Add-on appeared while staging: {path.name}. Run the wizard again.")
             path.rename(destination)
+
+    progress.update(38, "Registering add-on repositories")
+    enable_packages(repositories, monitor)
+    xbmc.executebuiltin("UpdateAddonRepos", True)
+
+    present = installed()
+    for count, package in enumerate(requested, 1):
+        addon_id = package["id"]
+        if addon_id in present:
+            continue
+        origin = package.get("origin", "")
+        if origin != "repository.xbmc.org" and origin not in present:
+            raise RuntimeError(f"Required repository is not installed: {origin}")
+        progress.update(
+            40 + int(count * 42 / max(1, len(requested))),
+            f"Installing {addon_id} from {origin}",
+        )
+        xbmc.executebuiltin(f"InstallAddon({addon_id})", True)
+        deadline = time.monotonic() + 120
+        while time.monotonic() < deadline:
+            if monitor.abortRequested():
+                raise InterruptedError("Kodi is shutting down.")
+            present = installed()
+            if addon_id in present:
+                break
+            monitor.waitForAbort(0.5)
+        else:
+            raise RuntimeError(
+                f"Kodi did not install {addon_id} from {origin}. "
+                "Confirm Kodi's repository installation prompt and run the wizard again."
+            )
+
+    progress.update(86, "Applying the build's settings")
+    apply_preferences(staged, profile)
     progress.update(92, "Enabling add-ons in Kodi")
     enable_packages(lock, monitor)
     progress.update(100, "Build installed")
     return platform, unavailable
-
 
 def main():
     dialog = xbmcgui.Dialog()
