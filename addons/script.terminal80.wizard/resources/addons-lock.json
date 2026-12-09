@@ -305,10 +305,10 @@
   },
   {
     "id": "plugin.video.anicli.couch",
-    "version": "0.4.18",
+    "version": "0.4.19",
     "origin": "repository.neonlightning",
-    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/plugin.video.anicli.couch/plugin.video.anicli.couch-0.4.18.zip",
-    "sha256": "8eec57d66e4526fc56075d8e3907261bc4126b2d8821bff591819915fb00fe3b",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/plugin.video.anicli.couch/plugin.video.anicli.couch-0.4.19.zip",
+    "sha256": "0058193af3034509ac856bbf6344a0666cdf33009b3025cf95df6b0421cefa54",
     "folder": "plugin.video.anicli.couch",
     "platforms": [
       "linux"
