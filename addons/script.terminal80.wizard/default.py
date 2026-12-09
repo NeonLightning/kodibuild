@@ -8,6 +8,8 @@ import re
 from pathlib import Path, PurePosixPath
 import shutil
 import stat
+import shlex
+import subprocess
 from tempfile import TemporaryDirectory
 import time
 from urllib.parse import urlsplit
@@ -39,6 +41,107 @@ def installed():
     result = rpc("Addons.GetAddons", installed=True, enabled="all",
                  properties=["version", "enabled"])
     return {addon["addonid"]: addon for addon in result.get("addons", [])}
+
+
+def kodi_platform():
+    # Check Android first: some Android Kodi builds also identify as Linux.
+    for name in ("Android", "Linux", "Windows", "OSX", "iOS", "ATV2",
+                 "FreeBSD", "WebOS", "UWP", "Xbox"):
+        if xbmc.getCondVisibility("System.Platform." + name):
+            return name.lower()
+    return "unknown"
+
+
+def filter_packages_for_platform(lock, platform):
+    selected = []
+    disabled = set()
+    for package in lock:
+        platforms = package.get("platforms")
+        if platforms and platform not in platforms:
+            disabled.add(package["id"])
+        else:
+            selected.append(package)
+    return selected, disabled
+
+
+def strip_unavailable_actions(data, filename, unavailable):
+    if not unavailable or not any(addon_id.encode("utf-8") in data for addon_id in unavailable):
+        return data
+    ids = tuple(unavailable)
+    if filename.endswith(".properties"):
+        lines = data.decode("utf-8", errors="replace").splitlines()
+        lines = [line for line in lines if not any(addon_id in line for addon_id in ids)]
+        return ("\n".join(lines) + ("\n" if lines else "")).encode("utf-8") or None
+    if filename.endswith(".xml"):
+        try:
+            root = ET.fromstring(data)
+        except ET.ParseError:
+            return None if any(addon_id.encode("utf-8") in data for addon_id in ids) else data
+        parents = {child: parent for parent in root.iter() for child in list(parent)}
+        for node in list(root.iter()):
+            if node.tag.lower() not in ("shortcut", "setting", "property"):
+                continue
+            contents = ET.tostring(node, encoding="unicode")
+            if any(addon_id in contents for addon_id in ids):
+                parent = parents.get(node)
+                if parent is not None:
+                    parent.remove(node)
+        cleaned = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+        if any(addon_id.encode("utf-8") in cleaned for addon_id in ids):
+            return None
+        if root.tag == "shortcuts" and not list(root):
+            return None
+        return cleaned
+    return None if any(addon_id.encode("utf-8") in data for addon_id in ids) else data
+
+
+def missing_external_programs(platform, profile):
+    if platform != "linux":
+        return []
+    missing = []
+    for command in ("ani-cli", "bash", "curl"):
+        if not shutil.which(command):
+            missing.append(("AniCli Couch", command))
+    if not vacuumtube_available(profile):
+        missing.append(("VacuumTube Launcher", "the VacuumTube desktop application"))
+    return missing
+
+
+def vacuumtube_available(profile):
+    if shutil.which("startvacuumtube") or shutil.which("vacuumtube"):
+        return True
+    flatpak = shutil.which("flatpak")
+    if flatpak:
+        try:
+            result = subprocess.run(
+                [flatpak, "info", "rocks.shy.VacuumTube"],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, timeout=8, check=False,
+            )
+            if result.returncode == 0:
+                return True
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    home = Path.home()
+    for directory in (home / "Applications", home / ".local" / "bin"):
+        for pattern in ("VacuumTube*.AppImage", "VacuumTube*.appimage"):
+            if any(path.is_file() and os.access(path, os.X_OK) for path in directory.glob(pattern)):
+                return True
+    settings = profile / "script.program.vacuumtube.launcher" / "settings.xml"
+    try:
+        settings_root = ET.parse(settings).getroot()
+        configured = next(
+            (node.text or "").strip()
+            for node in settings_root.iter()
+            if node.get("id") == "command"
+        )
+        command = shlex.split(configured)
+        if command and (shutil.which(command[0]) or
+                        (os.path.isfile(command[0]) and os.access(command[0], os.X_OK))):
+            return True
+    except (OSError, ET.ParseError, ValueError, StopIteration):
+        pass
+    return False
 
 
 def stage_package(package, work):
@@ -90,20 +193,20 @@ def stage_package(package, work):
 
 
 def merge_settings(source, target):
-    fresh = ET.parse(source)
+    fresh = ET.fromstring(source)
     if not target.exists():
-        return source.read_bytes()
+        return ET.tostring(fresh, encoding="utf-8", xml_declaration=True)
     current = ET.parse(target)
     if current.getroot().tag != "settings":
         raise ValueError(f"Unexpected settings format for {target.parent.name}")
     root = current.getroot()
-    ids = {entry.get("id") for entry in fresh.getroot()}
+    ids = {entry.get("id") for entry in fresh}
     root[:] = [entry for entry in root if entry.get("id") not in ids]
-    root.extend(fresh.getroot())
+    root.extend(fresh)
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
-def prepare_preferences(profile):
+def prepare_preferences(profile, unavailable):
     resources = RESOURCES / "preferences"
     staged = []
     for source in sorted(resources.rglob("*")):
@@ -111,8 +214,12 @@ def prepare_preferences(profile):
             continue
         relative = source.relative_to(resources)
         target = profile / relative
-        replacement = (merge_settings(source, target) if source.name == "settings.xml"
-                       else source.read_bytes())
+        content = strip_unavailable_actions(source.read_bytes(), source.name, unavailable)
+        if content is None:
+            staged.append((relative, target, None))
+            continue
+        replacement = (merge_settings(content, target) if source.name == "settings.xml"
+                       else content)
         staged.append((relative, target, replacement))
     return staged
 
@@ -129,6 +236,9 @@ def apply_preferences(staged, profile):
             saved.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(target, saved)
     for _, target, replacement in staged:
+        if replacement is None:
+            target.unlink(missing_ok=True)
+            continue
         target.parent.mkdir(parents=True, exist_ok=True)
         temporary = target.with_name(target.name + ".terminal80-tmp")
         temporary.write_bytes(replacement)
@@ -162,7 +272,9 @@ def enable_packages(lock, monitor):
 
 
 def install(progress):
-    lock = json.loads((RESOURCES / "addons-lock.json").read_text(encoding="utf-8"))
+    platform = kodi_platform()
+    all_packages = json.loads((RESOURCES / "addons-lock.json").read_text(encoding="utf-8"))
+    lock, unavailable = filter_packages_for_platform(all_packages, platform)
     profile = Path(xbmcvfs.translatePath("special://profile/addon_data"))
     addon_dir = Path(xbmcvfs.translatePath("special://home/addons"))
     unfinished = []
@@ -175,14 +287,14 @@ def install(progress):
             raise RuntimeError(f"Existing incomplete add-on directory: {aid}")
         unfinished.append(package)
     monitor = xbmc.Monitor()
-    staged = prepare_preferences(profile)
+    staged = prepare_preferences(profile, unavailable)
     with TemporaryDirectory(prefix=".terminal80-", dir=addon_dir.parent) as temporary:
         work = Path(temporary)
         with ThreadPoolExecutor(max_workers=4) as workers:
             installed_paths = []
             for count, path in enumerate(workers.map(lambda p: stage_package(p, work), unfinished), 1):
                 installed_paths.append(path)
-                progress.update(int(count * 85 / len(unfinished)), f"Verified {path.name}")
+                progress.update(int(count * 85 / max(1, len(unfinished))), f"Verified {path.name}")
                 if progress.iscanceled() or monitor.abortRequested():
                     raise InterruptedError("Installation cancelled before applying changes.")
         if progress.iscanceled() or monitor.abortRequested():
@@ -197,6 +309,7 @@ def install(progress):
     progress.update(92, "Enabling add-ons in Kodi")
     enable_packages(lock, monitor)
     progress.update(100, "Build installed")
+    return platform, unavailable
 
 
 def main():
@@ -215,7 +328,7 @@ def main():
     progress = xbmcgui.DialogProgress()
     progress.create(TITLE, "Preparing the build…")
     try:
-        install(progress)
+        platform, _disabled = install(progress)
     except InterruptedError as error:
         progress.close()
         dialog.ok(TITLE, str(error))
@@ -226,6 +339,15 @@ def main():
         dialog.ok(TITLE, f"Setup could not finish. {error}")
         return
     progress.close()
+    missing = missing_external_programs(platform, Path(xbmcvfs.translatePath("special://profile/addon_data")))
+    if platform == "linux" and missing:
+        lines = [f"{name}: {program}" for name, program in missing]
+        dialog.ok(
+            TITLE,
+            "These Linux options are installed but need external programs before they can run:\n\n"
+            + "\n".join(lines)
+            + "\n\nInstall the listed programs, then the Home menu options will work.",
+        )
     if dialog.yesno(TITLE, "The build is installed. Switch to Terminal 80 now?",
                     yeslabel="Use Terminal 80", nolabel="Keep current skin"):
         try:

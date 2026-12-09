@@ -309,7 +309,10 @@
     "origin": "repository.neonlightning",
     "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/plugin.video.anicli.couch/plugin.video.anicli.couch-0.4.17.zip",
     "sha256": "3aa98c54c99999d118dca604ecb5d8b6d6a932854ea4b163eda634ee4bd8c83b",
-    "folder": "plugin.video.anicli.couch"
+    "folder": "plugin.video.anicli.couch",
+    "platforms": [
+      "linux"
+    ]
   },
   {
     "id": "script.program.vacuumtube.launcher",
@@ -317,6 +320,9 @@
     "origin": "repository.neonlightning",
     "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/script.program.vacuumtube.launcher/script.program.vacuumtube.launcher-1.0.4.zip",
     "sha256": "e78f13200da98a51f8a5e79c13abcd0aa324cf7df674df92789f3fd44cd3a48e",
-    "folder": "script.program.vacuumtube.launcher"
+    "folder": "script.program.vacuumtube.launcher",
+    "platforms": [
+      "linux"
+    ]
   }
 ]
