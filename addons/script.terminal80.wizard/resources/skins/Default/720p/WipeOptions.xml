@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="dialog">
+  <defaultcontrol always="true">301</defaultcontrol>
+  <coordinates>0,0</coordinates>
+  <controls>
+    <control type="image" id="201">
+      <posx>0</posx><posy>0</posy><width>1280</width><height>720</height>
+      <texture>special://home/addons/script.terminal80.wizard/resources/media/wipe-scrim.png</texture>
+    </control>
+    <control type="image" id="202">
+      <posx>125</posx><posy>82</posy><width>1030</width><height>556</height>
+      <texture>special://home/addons/script.terminal80.wizard/resources/media/wipe-panel.png</texture>
+    </control>
+    <control type="label" id="203">
+      <posx>175</posx><posy>112</posy><width>930</width><height>46</height>
+      <label>Choose what to wipe</label><font>font16</font><textcolor>FFFFFFFF</textcolor>
+    </control>
+    <control type="label" id="204">
+      <posx>175</posx><posy>160</posy><width>930</width><height>42</height>
+      <label>Checked boxes are erased before the build is installed.</label><font>font13</font><textcolor>FFB8C8D0</textcolor>
+    </control>
+    <control type="checkbox" id="301">
+      <posx>175</posx><posy>224</posy><width>930</width><height>60</height>
+      <label>Installed add-ons (this wizard and build repositories are kept)</label><font>font13</font><ondown>302</ondown>
+    </control>
+    <control type="checkbox" id="302">
+      <posx>175</posx><posy>302</posy><width>930</width><height>60</height>
+      <label>Add-on settings and data, including sign-ins and caches</label><font>font13</font><onup>301</onup><ondown>303</ondown>
+    </control>
+    <control type="checkbox" id="303">
+      <posx>175</posx><posy>380</posy><width>930</width><height>60</height>
+      <label>Kodi preferences and personal data: sources, favorites, profiles, keymaps and playlists</label><font>font13</font><onup>302</onup><ondown>304</ondown>
+    </control>
+    <control type="label" id="205">
+      <posx>175</posx><posy>452</posy><width>930</width><height>48</height>
+      <label>Kodi's open SQLite databases stay in place while Kodi is running.</label><font>font12</font><textcolor>FFB8C8D0</textcolor>
+    </control>
+    <control type="button" id="304">
+      <posx>660</posx><posy>540</posy><width>220</width><height>54</height>
+      <label>Continue</label><font>font13</font><onup>303</onup><onright>305</onright>
+    </control>
+    <control type="button" id="305">
+      <posx>890</posx><posy>540</posy><width>190</width><height>54</height>
+      <label>Cancel</label><font>font13</font><onup>303</onup><onleft>304</onleft>
+    </control>
+  </controls>
+</window>

@@ -9,6 +9,7 @@ from pathlib import Path, PurePosixPath
 import shutil
 import stat
 import shlex
+import sqlite3
 import subprocess
 from tempfile import TemporaryDirectory
 import time
@@ -27,6 +28,77 @@ SKIN = "skin.terminal80"
 WIZARD_ID = "script.terminal80.wizard"
 HERE = Path(xbmcvfs.translatePath(xbmcaddon.Addon().getAddonInfo("path")))
 RESOURCES = HERE / "resources"
+
+
+def stop_first_run_services():
+    was_enabled = {}
+    current = installed()
+    for addon_id in ("plugin.video.jellycon", "plugin.video.jellyfin"):
+        if current.get(addon_id, {}).get("enabled"):
+            try:
+                rpc("Addons.SetAddonEnabled", addonid=addon_id, enabled=False)
+                was_enabled[addon_id] = True
+            except RuntimeError as error:
+                xbmc.log(f"{TITLE}: Could not pause {addon_id}: {error}", xbmc.LOGDEBUG)
+        xbmc.executebuiltin(f"StopScript({addon_id})")
+    xbmc.sleep(350)
+    xbmc.executebuiltin("Dialog.Close(all,true)")
+    return was_enabled
+
+
+def restore_first_run_services(was_enabled):
+    for addon_id in was_enabled:
+        try:
+            rpc("Addons.SetAddonEnabled", addonid=addon_id, enabled=True)
+        except RuntimeError as error:
+            xbmc.log(f"{TITLE}: Could not restore {addon_id}: {error}", xbmc.LOGDEBUG)
+
+
+class WipeOptionsDialog(xbmcgui.WindowXMLDialog):
+    OPTIONS = [
+        ("addons", "Installed add-ons (this wizard and build repositories are kept)"),
+        ("addon_data", "Add-on settings and data, including sign-ins and caches"),
+        ("kodi_settings", "Kodi preferences and personal data: sources, favorites, profiles, keymaps and playlists"),
+    ]
+    CHECK_IDS = {301: "addons", 302: "addon_data", 303: "kodi_settings"}
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.values = {key: True for key, _ in self.OPTIONS}
+        self.result = None
+
+    def onInit(self):
+        for index, (key, label) in enumerate(self.OPTIONS):
+            control = self.getControl(301 + index)
+            control.setLabel(label)
+            control.setSelected(self.values[key])
+        self.setFocusId(301)
+
+    def onClick(self, control_id):
+        if control_id in self.CHECK_IDS:
+            key = self.CHECK_IDS[control_id]
+            self.values[key] = self.getControl(control_id).isSelected()
+        elif control_id == 304:
+            self.result = dict(self.values)
+            self.close()
+        elif control_id == 305:
+            self.result = None
+            self.close()
+
+    def onAction(self, action):
+        action_id = action.getId()
+        focus_id = self.getFocusId()
+        if action_id == 4 and focus_id in (301, 302, 303, 304):
+            self.setFocusId(focus_id + 1)
+        elif action_id == 3 and focus_id in (302, 303, 304, 305):
+            self.setFocusId(focus_id - 1)
+        elif action_id == 2 and focus_id == 304:
+            self.setFocusId(305)
+        elif action_id == 1 and focus_id == 305:
+            self.setFocusId(304)
+        elif action_id in (10, 92):
+            self.result = None
+            self.close()
 
 
 def rpc(method, **params):
@@ -233,12 +305,12 @@ def remove_path(path):
         shutil.rmtree(path)
 
 
-def reset_profile(profile, addon_dir, repositories, progress):
+def reset_profile(profile, addon_dir, repositories, wipe, progress):
     user_data = profile.parent
-    progress.update(3, "Resetting Kodi to a clean build profile")
+    progress.update(3, "Resetting selected Kodi profile data")
 
     settings_file = user_data / "guisettings.xml"
-    if settings_file.is_file():
+    if wipe["kodi_settings"] and settings_file.is_file():
         try:
             settings_root = ET.parse(settings_file).getroot()
             setting_ids = {node.get("id") for node in settings_root.iter("setting") if node.get("id")}
@@ -251,25 +323,40 @@ def reset_profile(profile, addon_dir, repositories, progress):
                 xbmc.log(f"{TITLE}: Could not reset Kodi setting {setting_id}: {error}", xbmc.LOGDEBUG)
 
     keep_addons = {WIZARD_ID, "repository.xbmc.org"} | {item["id"] for item in repositories}
-    for addon_path in list(addon_dir.iterdir()):
-        if addon_path.name not in keep_addons:
-            remove_path(addon_path)
+    if wipe["addons"]:
+        for addon_id in installed():
+            if addon_id in keep_addons:
+                continue
+            try:
+                rpc("Addons.SetAddonEnabled", addonid=addon_id, enabled=False)
+            except RuntimeError as error:
+                xbmc.log(f"{TITLE}: Could not stop {addon_id} before cleanup: {error}", xbmc.LOGDEBUG)
+        for addon_path in list(addon_dir.iterdir()):
+            if addon_path.name not in keep_addons:
+                remove_path(addon_path)
 
-    # Kodi keeps these SQLite files open while the wizard runs. Leave that
-    # directory intact; Kodi's settings, sources, caches and every add-on's
-    # data are removed. The build writes its clean settings back below.
-    for path in list(user_data.iterdir()):
-        if path.name == "Database":
-            continue
-        remove_path(path)
+    if wipe["addon_data"] and profile.is_dir():
+        for addon_path in list(profile.iterdir()):
+            if addon_path.name != WIZARD_ID:
+                remove_path(addon_path)
+
+    if wipe["kodi_settings"]:
+        # Keep the active SQLite directory intact while Kodi is running. Reset
+        # GUI settings through JSON-RPC and remove the selected user-level files.
+        files = ("sources.xml", "mediasources.xml", "passwords.xml",
+                 "advancedsettings.xml", "favourites.xml", "RssFeeds.xml")
+        folders = ("keymaps", "playlists", "profiles", "peripheral_data")
+        for name in files + folders:
+            remove_path(user_data / name)
     profile.mkdir(parents=True, exist_ok=True)
     xbmc.executebuiltin("UpdateLocalAddons", True)
 
 
-def apply_preferences(staged, profile):
+def apply_preferences(staged, profile, wipe_addon_data):
     managed_roots = sorted({item[0].parts[0] for item in staged})
-    for root in managed_roots:
-        remove_path(profile / root)
+    if wipe_addon_data:
+        for root in managed_roots:
+            remove_path(profile / root)
     for _, target, replacement in staged:
         if replacement is None:
             continue
@@ -278,8 +365,9 @@ def apply_preferences(staged, profile):
         temporary.write_bytes(replacement)
         os.replace(temporary, target)
 
-def enable_packages(lock, monitor):
+def enable_packages(lock, monitor, keep_disabled=()):
     expected = {item["id"] for item in lock}
+    keep_disabled = set(keep_disabled)
     xbmc.executebuiltin("UpdateLocalAddons", True)
     for _ in range(60):
         found = installed()
@@ -298,7 +386,16 @@ def enable_packages(lock, monitor):
         if missing:
             raise RuntimeError("Kodi did not discover: " + ", ".join(missing))
         raise RuntimeError("Kodi did not load updated packages: " + ", ".join(outdated))
-    pending = [aid for aid in sorted(expected) if not found[aid]["enabled"]]
+    for addon_id in sorted(expected & keep_disabled):
+        if found[addon_id]["enabled"]:
+            try:
+                rpc("Addons.SetAddonEnabled", addonid=addon_id, enabled=False)
+            except RuntimeError as error:
+                xbmc.log(f"{TITLE}: Could not keep {addon_id} disabled: {error}", xbmc.LOGDEBUG)
+    pending = [
+        aid for aid in sorted(expected)
+        if aid not in keep_disabled and not found[aid]["enabled"]
+    ]
     while pending:
         for aid in pending:
             try:
@@ -312,10 +409,106 @@ def enable_packages(lock, monitor):
         pending = retry
 
 
-def available_addons():
+def available_addons(requested):
     result = rpc("Addons.GetAddons", installed=False, properties=["version", "path"])
-    return {addon["addonid"]: addon for addon in result.get("addons", [])}
+    available = {}
+    for addon in result.get("addons", []):
+        addon_id = addon["addonid"]
+        current = available.get(addon_id)
+        if current is None or version_key(addon.get("version", "")) > version_key(current.get("version", "")):
+            available[addon_id] = addon
 
+    # Kodi can expose only one of several same-ID repository entries through
+    # JSON-RPC. Read its active repository index database read-only so the
+    # selected build can use the newer version from its configured origin.
+    database_dir = Path(xbmcvfs.translatePath("special://profile/Database"))
+    database = next(iter(sorted(database_dir.glob("Addons*.db"))), None)
+    if database and requested:
+        try:
+            uri = "file:" + str(database) + "?mode=ro"
+            with sqlite3.connect(uri, uri=True, timeout=3) as connection:
+                rows = connection.execute(
+                    "SELECT a.addonID, a.version, a.metadata, r.addonID "
+                    "FROM addons AS a "
+                    "JOIN addonlinkrepo AS link ON link.idAddon = a.id "
+                    "JOIN repo AS r ON r.id = link.idRepo"
+                ).fetchall()
+            origins = {item["id"]: item.get("origin") for item in requested}
+            for addon_id, version, metadata, origin in rows:
+                if origins.get(addon_id) and origins[addon_id] != origin:
+                    continue
+                try:
+                    path = json.loads(metadata or "{}").get("path", "")
+                except (TypeError, ValueError):
+                    path = ""
+                try:
+                    dependency_data = json.loads(metadata or "{}")
+                except (TypeError, ValueError):
+                    dependency_data = {}
+                candidate = {
+                    "addonid": addon_id,
+                    "version": version,
+                    "path": path,
+                    "dependencies": dependency_data.get("dependencies", []),
+                    "origin": origin,
+                }
+                current = available.get(addon_id)
+                if current is None or version_key(version) > version_key(current.get("version", "")):
+                    available[addon_id] = candidate
+        except (OSError, sqlite3.Error) as error:
+            xbmc.log(f"{TITLE}: Could not read Kodi's repository catalog database: {error}", xbmc.LOGDEBUG)
+    return available
+
+
+def dependency_order(requested, catalog, present):
+    packages = {item["id"]: item for item in requested}
+    ordered = []
+    visiting = set()
+    visited = set()
+
+    def visit(addon_id):
+        if addon_id in visited or addon_id in visiting:
+            return
+        if addon_id in present:
+            visited.add(addon_id)
+            return
+        visiting.add(addon_id)
+        metadata = catalog.get(addon_id, {})
+        for dependency in metadata.get("dependencies", []):
+            if dependency.get("optional"):
+                continue
+            dependency_id = dependency.get("addonId", dependency.get("addonid", ""))
+            if not dependency_id or dependency_id in present:
+                continue
+            if dependency_id not in packages:
+                candidate = catalog.get(dependency_id)
+                if not candidate or not candidate.get("version"):
+                    continue
+                packages[dependency_id] = {
+                    "id": dependency_id,
+                    "version": candidate["version"],
+                    "origin": candidate.get("origin", ""),
+                    "dependency": True,
+                }
+            visit(dependency_id)
+        visiting.remove(addon_id)
+        visited.add(addon_id)
+        if addon_id in packages:
+            ordered.append(packages[addon_id])
+
+    def priority(item):
+        addon_id = item["id"]
+        if addon_id.startswith(("script.module.", "resource.", "inputstream.")):
+            return 0
+        if addon_id in {"plugin.video.jellyfin", "plugin.video.jellycon"}:
+            return 2
+        if addon_id == SKIN:
+            return 3
+        return 1
+
+    for package in sorted(requested, key=priority):
+        visit(package["id"])
+    return ordered
 
 def wait_for_repository_catalog(requested, present, progress, monitor):
     expected = [
@@ -329,7 +522,7 @@ def wait_for_repository_catalog(requested, present, progress, monitor):
     while time.monotonic() < deadline:
         if monitor.abortRequested():
             raise InterruptedError("Kodi is shutting down.")
-        last = available_addons()
+        last = available_addons(expected)
         ready = True
         for package in expected:
             addon = last.get(package["id"])
@@ -357,7 +550,7 @@ def wait_for_repository_catalog(requested, present, progress, monitor):
     raise RuntimeError("Kodi's repository catalog is not ready: " + "; ".join(stale))
 
 
-def install(progress):
+def install(progress, wipe):
     platform = kodi_platform()
     all_packages = json.loads((RESOURCES / "addons-lock.json").read_text(encoding="utf-8"))
     lock, unavailable = filter_packages_for_platform(all_packages, platform)
@@ -389,21 +582,21 @@ def install(progress):
                 raise InterruptedError("Installation cancelled before applying changes.")
         if progress.iscanceled() or monitor.abortRequested():
             raise InterruptedError("Installation cancelled before applying changes.")
-        reset_profile(profile, addon_dir, repositories, progress)
         for path in paths:
             destination = addon_dir / path.name
             if destination.exists():
                 remove_path(destination)
             path.rename(destination)
 
-    progress.update(38, "Registering add-on repositories")
+    progress.update(35, "Installing and enabling build repositories first")
     enable_packages(repositories, monitor)
     xbmc.executebuiltin("UpdateAddonRepos")
 
-    # Apply build-owned settings before optional upstream installs so a failed
-    # repository cannot leave the old skin/Home layout active.
-    progress.update(39, "Applying the shared Home menu and skin settings")
-    apply_preferences(staged, profile)
+    # Register the required repositories before applying any selected reset.
+    # The repositories themselves are retained by reset_profile().
+    reset_profile(profile, addon_dir, repositories, wipe, progress)
+    xbmc.executebuiltin("UpdateAddonRepos")
+
     present = installed()
     present = {
         addon_id: details for addon_id, details in present.items()
@@ -412,6 +605,7 @@ def install(progress):
     catalog = wait_for_repository_catalog(requested, present, progress, monitor)
 
     present = installed()
+    requested = dependency_order(requested, catalog, present)
     for count, package in enumerate(requested, 1):
         addon_id = package["id"]
         desired = package["version"]
@@ -441,6 +635,15 @@ def install(progress):
             present = installed()
             current = present.get(addon_id, {}).get("version", "")
             if current and version_key(current) >= version_key(desired):
+                if addon_id in {"plugin.video.jellycon", "plugin.video.jellyfin"}:
+                    # Stop first-run server dialogs from covering the next install.
+                    try:
+                        rpc("Addons.SetAddonEnabled", addonid=addon_id, enabled=False)
+                    except RuntimeError as error:
+                        xbmc.log(f"{TITLE}: Could not pause first-run service for {addon_id}: {error}", xbmc.LOGDEBUG)
+                    xbmc.sleep(750)
+                    xbmc.executebuiltin("Dialog.Close(all,true)")
+                    progress.create(TITLE, f"Installed {addon_id}; continuing the build…")
                 break
             elapsed = time.monotonic() - started
             if elapsed - last_update >= 4:
@@ -456,8 +659,16 @@ def install(progress):
                 "Check Kodi's confirmation prompt and the repository connection, then retry."
             )
 
-    progress.update(92, "Enabling add-ons in Kodi")
-    enable_packages(lock, monitor)
+    progress.update(90, "Enabling add-ons in Kodi")
+    # JellyCon is installed with the build but left disabled so Kodi does not
+    # launch its server selection/setup flow during installation.
+    enable_packages(lock, monitor, keep_disabled={"plugin.video.jellycon"})
+    progress.update(95, "Applying the host settings and Home menu")
+    apply_preferences(staged, profile, wipe["addon_data"])
+    xbmc.executebuiltin("UpdateLocalAddons", True)
+    xbmc.sleep(1500)
+    xbmc.executebuiltin("Dialog.Close(all,true)")
+    progress.create(TITLE, "Build installed")
     progress.update(100, "Build installed")
     return platform, unavailable
 
@@ -466,19 +677,30 @@ def main():
     if xbmc.getInfoLabel("System.BuildVersion").split(".", 1)[0] != "21":
         dialog.ok(TITLE, "This build targets Kodi 21 (Omega).")
         return
+    # Existing Jellyfin clients can leave first-run setup windows above the
+    # wizard. Pause those services while the user chooses the reset scope.
+    was_enabled = stop_first_run_services()
+    wipe_dialog = WipeOptionsDialog("WipeOptions.xml", str(HERE), "Default", "720p")
+    wipe_dialog.doModal()
+    wipe = wipe_dialog.result
+    del wipe_dialog
+    if wipe is None:
+        restore_first_run_services(was_enabled)
+        return
     if not dialog.yesno(
         TITLE,
-        "Start clean and install the Terminal 80 build, its required repositories and add-ons, and the host's shared settings and Home menu? "
-        "This removes existing add-ons, their settings and sign-in data, Kodi preferences, file sources and caches. "
-        "Only this wizard and the repositories required for the build remain during setup. "
-        "Host login details, tokens, API keys and local source paths are not included and must be entered again later.",
-        yeslabel="Clean install", nolabel="Cancel",
+        "Install the Terminal 80 build and apply the host's shared settings and Home menu? "
+        "The checked groups will be wiped first. The wizard and required build repositories are kept. "
+        "Kodi's active SQLite databases are kept while Kodi is running. Host login details, tokens, API keys "
+        "and local source paths are not included.",
+        yeslabel="Install build", nolabel="Cancel",
     ):
+        restore_first_run_services(was_enabled)
         return
     progress = xbmcgui.DialogProgress()
     progress.create(TITLE, "Preparing the build…")
     try:
-        platform, _disabled = install(progress)
+        platform, _disabled = install(progress, wipe)
     except InterruptedError as error:
         progress.close()
         dialog.ok(TITLE, str(error))

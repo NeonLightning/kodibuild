@@ -72,7 +72,8 @@
   {
     "id": "plugin.video.youtube",
     "version": "7.4.4a",
-    "origin": "repository.xbmc.org"
+    "origin": "repository.umbrella",
+    "path_contains": "umbrellaplug.github.io/master/omega/zips/"
   },
   {
     "id": "script.program.vacuumtube.launcher",
