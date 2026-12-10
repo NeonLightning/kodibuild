@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<settings version="2">
+  <setting id="default_audio">dub</setting>
+  <setting id="quality" default="true">best</setting>
+  <setting id="download_subtitles" default="true">true</setting>
+  <setting id="save_history" default="true">true</setting>
+  <setting id="simkl_enabled" default="true">true</setting>
+  <setting id="simkl_min_progress" default="true">80</setting>
+  <setting id="simkl_update_interval" default="true">5</setting>
+  <setting id="simkl_rewind_threshold" default="true">5</setting>
+  <setting id="simkl_notifications" default="true">false</setting>
+</settings>

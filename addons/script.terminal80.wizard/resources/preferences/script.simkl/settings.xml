@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='utf-8'?>
+<settings version="2">
+  <setting id="account_status">Connected to Simkl as Neon Lightning</setting>
+  <setting id="last_nudge" default="true" />
+  <setting id="migrated_v4">true</setting>
+  <setting id="autoscrobble" default="true">true</setting>
+  <setting id="never" default="true">false</setting>
+  <setting id="scrobble_movies" default="true">true</setting>
+  <setting id="scrobble_shows" default="true">true</setting>
+  <setting id="scr-pct">90</setting>
+  <setting id="min-length" default="true">5</setting>
+  <setting id="bubble" default="true">true</setting>
+  <setting id="rate_prompt" default="true">true</setting>
+  <setting id="allow_rewatch" default="true">false</setting>
+  <setting id="retry_late_ids" default="true">false</setting>
+  <setting id="sync_marks" default="true">true</setting>
+  <setting id="sync_ratings" default="true">true</setting>
+  <setting id="auto_import">true</setting>
+  <setting id="auto_import_hours">1</setting>
+  <setting id="continue_watching">true</setting>
+  <setting id="import_ratings" default="true">true</setting>
+  <setting id="import_status">Nothing new on Simkl since the last sync.</setting>
+  <setting id="import_missing" default="true" />
+  <setting id="exclude_livetv">false</setting>
+  <setting id="exclude_http" default="true">false</setting>
+  <setting id="exclude_plugin" default="true">false</setting>
+  <setting id="exclude_path1_on" default="true">false</setting>
+  <setting id="exclude_path1" default="true" />
+  <setting id="exclude_path2_on" default="true">false</setting>
+  <setting id="exclude_path2" default="true" />
+  <setting id="exclude_path3_on" default="true">false</setting>
+  <setting id="exclude_path3" default="true" />
+  <setting id="exclude_path4_on" default="true">false</setting>
+  <setting id="exclude_path4" default="true" />
+  <setting id="exclude_path5_on" default="true">false</setting>
+  <setting id="exclude_path5" default="true" />
+  <setting id="debug" default="true">false</setting>
+</settings>

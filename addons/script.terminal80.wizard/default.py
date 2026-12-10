@@ -24,6 +24,7 @@ import xbmcvfs
 
 TITLE = "Terminal 80 Build Wizard"
 SKIN = "skin.terminal80"
+WIZARD_ID = "script.terminal80.wizard"
 HERE = Path(xbmcvfs.translatePath(xbmcaddon.Addon().getAddonInfo("path")))
 RESOURCES = HERE / "resources"
 
@@ -207,13 +208,16 @@ def stage_package(package, work):
     return target
 
 
-def prepare_preferences(profile, unavailable):
+def prepare_preferences(profile, unavailable, selected):
     resources = RESOURCES / "preferences"
+    selected = set(selected) | {"script.skinshortcuts"}
     staged = []
     for source in sorted(resources.rglob("*")):
         if not source.is_file():
             continue
         relative = source.relative_to(resources)
+        if not relative.parts or relative.parts[0] not in selected:
+            continue
         target = profile / relative
         content = strip_unavailable_actions(source.read_bytes(), source.name, unavailable)
         if content is None:
@@ -222,30 +226,50 @@ def prepare_preferences(profile, unavailable):
         staged.append((relative, target, content))
     return staged
 
+def remove_path(path):
+    if path.is_symlink() or path.is_file():
+        path.unlink(missing_ok=True)
+    elif path.is_dir():
+        shutil.rmtree(path)
+
+
+def reset_profile(profile, addon_dir, repositories, progress):
+    user_data = profile.parent
+    progress.update(3, "Resetting Kodi to a clean build profile")
+
+    settings_file = user_data / "guisettings.xml"
+    if settings_file.is_file():
+        try:
+            settings_root = ET.parse(settings_file).getroot()
+            setting_ids = {node.get("id") for node in settings_root.iter("setting") if node.get("id")}
+        except ET.ParseError:
+            setting_ids = set()
+        for setting_id in sorted(setting_ids):
+            try:
+                rpc("Settings.ResetSettingValue", setting=setting_id)
+            except RuntimeError as error:
+                xbmc.log(f"{TITLE}: Could not reset Kodi setting {setting_id}: {error}", xbmc.LOGDEBUG)
+
+    keep_addons = {WIZARD_ID, "repository.xbmc.org"} | {item["id"] for item in repositories}
+    for addon_path in list(addon_dir.iterdir()):
+        if addon_path.name not in keep_addons:
+            remove_path(addon_path)
+
+    # Kodi keeps these SQLite files open while the wizard runs. Leave that
+    # directory intact; Kodi's settings, sources, caches and every add-on's
+    # data are removed. The build writes its clean settings back below.
+    for path in list(user_data.iterdir()):
+        if path.name == "Database":
+            continue
+        remove_path(path)
+    profile.mkdir(parents=True, exist_ok=True)
+    xbmc.executebuiltin("UpdateLocalAddons", True)
+
 
 def apply_preferences(staged, profile):
-    # Replace the complete build-owned skin settings and Home menu. Back up all
-    # prior files first so stale shortcuts and stale skin settings do not survive.
     managed_roots = sorted({item[0].parts[0] for item in staged})
-    existing = []
     for root in managed_roots:
-        directory = profile / root
-        if directory.is_dir():
-            existing.extend((root, path) for path in directory.rglob("*") if path.is_file())
-    if existing:
-        backups = profile / "script.terminal80.wizard" / "backups"
-        backups.mkdir(parents=True, exist_ok=True)
-        backup = backups / (time.strftime("%Y%m%d-%H%M%S") + f"-{time.time_ns()}")
-        backup.mkdir()
-        for root, target in existing:
-            saved = backup / root / target.relative_to(profile / root)
-            saved.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(target, saved)
-
-    for root in managed_roots:
-        directory = profile / root
-        if directory.is_dir():
-            shutil.rmtree(directory)
+        remove_path(profile / root)
     for _, target, replacement in staged:
         if replacement is None:
             continue
@@ -253,7 +277,6 @@ def apply_preferences(staged, profile):
         temporary = target.with_name(target.name + ".terminal80-tmp")
         temporary.write_bytes(replacement)
         os.replace(temporary, target)
-
 
 def enable_packages(lock, monitor):
     expected = {item["id"] for item in lock}
@@ -343,7 +366,7 @@ def install(progress):
     profile = Path(xbmcvfs.translatePath("special://profile/addon_data"))
     addon_dir = Path(xbmcvfs.translatePath("special://home/addons"))
     monitor = xbmc.Monitor()
-    staged = prepare_preferences(profile, unavailable)
+    staged = prepare_preferences(profile, unavailable, {item["id"] for item in lock})
     present = installed()
     stale_repositories = [
         item for item in repositories
@@ -366,13 +389,11 @@ def install(progress):
                 raise InterruptedError("Installation cancelled before applying changes.")
         if progress.iscanceled() or monitor.abortRequested():
             raise InterruptedError("Installation cancelled before applying changes.")
+        reset_profile(profile, addon_dir, repositories, progress)
         for path in paths:
             destination = addon_dir / path.name
             if destination.exists():
-                backup_root = profile / "script.terminal80.wizard" / "backups" / "repositories"
-                backup = backup_root / (time.strftime("%Y%m%d-%H%M%S") + f"-{time.time_ns()}") / path.name
-                backup.parent.mkdir(parents=True, exist_ok=True)
-                destination.rename(backup)
+                remove_path(destination)
             path.rename(destination)
 
     progress.update(38, "Registering add-on repositories")
@@ -383,6 +404,11 @@ def install(progress):
     # repository cannot leave the old skin/Home layout active.
     progress.update(39, "Applying the shared Home menu and skin settings")
     apply_preferences(staged, profile)
+    present = installed()
+    present = {
+        addon_id: details for addon_id, details in present.items()
+        if (addon_dir / addon_id / "addon.xml").is_file()
+    }
     catalog = wait_for_repository_catalog(requested, present, progress, monitor)
 
     present = installed()
@@ -390,7 +416,8 @@ def install(progress):
         addon_id = package["id"]
         desired = package["version"]
         current = present.get(addon_id, {}).get("version", "")
-        if current and version_key(current) >= version_key(desired):
+        if (current and version_key(current) >= version_key(desired)
+                and (addon_dir / addon_id / "addon.xml").is_file()):
             continue
         origin = package.get("origin", "")
         if origin != "repository.xbmc.org" and origin not in present:
@@ -441,11 +468,11 @@ def main():
         return
     if not dialog.yesno(
         TITLE,
-        "Install Terminal 80, its repositories and add-ons, and apply the shared Home menu and preferences? "
-        "This resets Terminal 80's skin settings and Home menu to the build defaults. "
-        "Existing add-ons and their sign-in/account data are kept. The previous Terminal 80 settings "
-        "and Home menu are backed up before replacement.",
-        yeslabel="Install build", nolabel="Cancel",
+        "Start clean and install the Terminal 80 build, its required repositories and add-ons, and the host's shared settings and Home menu? "
+        "This removes existing add-ons, their settings and sign-in data, Kodi preferences, file sources and caches. "
+        "Only this wizard and the repositories required for the build remain during setup. "
+        "Host login details, tokens, API keys and local source paths are not included and must be entered again later.",
+        yeslabel="Clean install", nolabel="Cancel",
     ):
         return
     progress = xbmcgui.DialogProgress()

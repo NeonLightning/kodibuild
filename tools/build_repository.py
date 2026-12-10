@@ -10,6 +10,9 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "docs"
 CATALOG = ROOT.parent / "neonlightning.github.io" / "repo"
+HOST_PROFILE = Path("/home/neonlightning/.kodi/userdata/addon_data")
+if HOST_PROFILE.is_dir():
+    subprocess.run([sys.executable, str(ROOT / "tools" / "export_host_config.py")], check=True)
 REPO_ID = "repository.terminal80.build"
 WIZARD_ID = "script.terminal80.wizard"
 JELLYFIN_REPO_ID = "repository.jellyfin.kodi"
