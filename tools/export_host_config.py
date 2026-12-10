@@ -10,6 +10,14 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE = Path.home() / ".kodi" / "userdata" / "addon_data"
 PREFERENCES = ROOT / "addons" / "script.terminal80.wizard" / "resources" / "preferences"
 LOCK = ROOT / "addons" / "script.terminal80.wizard" / "resources" / "addons-lock.json"
+LIVE_SERVICE = {
+    "id": "service.terminal80.live",
+    "version": "1.0.1",
+    "origin": "repository.neonlightning",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/service.terminal80.live/service.terminal80.live-1.0.1.zip",
+    "sha256": "91f82ad680a0ab14a6f06121a229e92f0387071f3347333d0e3097907ccd5a2c",
+    "folder": "service.terminal80.live",
+}
 SECRET_WORDS = {
     "accesskey", "accountid", "apikey", "apisecret", "auth", "authorization",
     "clientid", "clientsecret", "email", "login", "loginhint", "loginstate",
@@ -70,6 +78,24 @@ def main():
     if not SOURCE.is_dir():
         raise SystemExit(f"Kodi host profile not found: {SOURCE}")
     lock = json.loads(LOCK.read_text(encoding="utf-8"))
+    skin_settings = SOURCE / "skin.terminal80" / "settings.xml"
+    live_enabled = False
+    if skin_settings.is_file():
+        try:
+            settings_root = ET.parse(skin_settings).getroot()
+            setting = next(
+                (node for node in settings_root.iter("setting")
+                 if node.get("id") == "terminallive"),
+                None,
+            )
+            if setting is not None:
+                live_enabled = setting_value(setting).strip().lower() == "true"
+        except ET.ParseError as error:
+            raise SystemExit(f"Cannot safely read Terminal 80 settings: {error}")
+    lock = [item for item in lock if item["id"] != LIVE_SERVICE["id"]]
+    if live_enabled:
+        lock.append(LIVE_SERVICE)
+    LOCK.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
     selected = {item["id"] for item in lock}
     PREFERENCES.mkdir(parents=True, exist_ok=True)
     for directory in list(PREFERENCES.iterdir()):

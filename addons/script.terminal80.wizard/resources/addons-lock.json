@@ -102,5 +102,13 @@
     "id": "slyguy.pluto.tv.provider",
     "version": "0.7.13",
     "origin": "repository.slyguy"
+  },
+  {
+    "id": "service.terminal80.live",
+    "version": "1.0.1",
+    "origin": "repository.neonlightning",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/service.terminal80.live/service.terminal80.live-1.0.1.zip",
+    "sha256": "91f82ad680a0ab14a6f06121a229e92f0387071f3347333d0e3097907ccd5a2c",
+    "folder": "service.terminal80.live"
   }
 ]

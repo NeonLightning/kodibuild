@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import copy
 import json
 import os
 import re
@@ -327,18 +328,60 @@ def reset_profile(profile, addon_dir, repositories, wipe, progress):
     xbmc.executebuiltin("UpdateLocalAddons", True)
 
 
+def merge_settings(existing_bytes, incoming_bytes):
+    existing_root = ET.fromstring(existing_bytes)
+    incoming_root = ET.fromstring(incoming_bytes)
+    parents = {child: parent for parent in existing_root.iter() for child in list(parent)}
+    existing = {
+        node.get("id"): node for node in existing_root.iter("setting")
+        if node.get("id")
+    }
+    for incoming in incoming_root.iter("setting"):
+        setting_id = incoming.get("id")
+        if not setting_id:
+            continue
+        previous = existing.get(setting_id)
+        replacement = copy.deepcopy(incoming)
+        if previous is None:
+            existing_root.append(replacement)
+        else:
+            parent = parents.get(previous)
+            if parent is None:
+                continue
+            position = list(parent).index(previous)
+            parent.remove(previous)
+            parent.insert(position, replacement)
+            parents[replacement] = parent
+        existing[setting_id] = replacement
+    ET.indent(existing_root, space="  ")
+    return ET.tostring(existing_root, encoding="utf-8", xml_declaration=True)
+
+
 def apply_preferences(staged, profile, wipe_addon_data):
     managed_roots = sorted({item[0].parts[0] for item in staged})
     if wipe_addon_data:
         for root in managed_roots:
             remove_path(profile / root)
+    applied = 0
     for _, target, replacement in staged:
         if replacement is None:
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
+        content = replacement
+        if target.name == "settings.xml" and target.is_file() and not wipe_addon_data:
+            try:
+                content = merge_settings(target.read_bytes(), replacement)
+            except ET.ParseError as error:
+                xbmc.log(
+                    f"{TITLE}: Could not merge {target}; replacing malformed settings: {error}",
+                    xbmc.LOGWARNING,
+                )
         temporary = target.with_name(target.name + ".terminal80-tmp")
-        temporary.write_bytes(replacement)
+        temporary.write_bytes(content)
         os.replace(temporary, target)
+        applied += 1
+    xbmc.log(f"{TITLE}: Applied {applied} host preference and Home-menu files", xbmc.LOGINFO)
+    return applied
 
 def enable_packages(lock, monitor, keep_disabled=()):
     expected = {item["id"] for item in lock}
@@ -662,6 +705,42 @@ def install(progress, wipe):
     progress.update(100, "Build installed")
     return platform, unavailable
 
+
+def activate_terminal_skin():
+    palette = (RESOURCES / "palette.txt").read_text(encoding="utf-8").strip()
+    active = rpc("GUI.GetProperties", properties=["skin"])["skin"]["id"]
+    if active != SKIN:
+        if not rpc("Settings.SetSettingValue", setting="lookandfeel.skin", value=SKIN):
+            raise RuntimeError("Kodi rejected the Terminal 80 skin selection")
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
+            xbmc.sleep(300)
+            try:
+                active = rpc("GUI.GetProperties", properties=["skin"])["skin"]["id"]
+            except RuntimeError:
+                continue
+            if active == SKIN:
+                break
+    if active != SKIN:
+        xbmc.executebuiltin("ReloadSkin")
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            xbmc.sleep(300)
+            try:
+                active = rpc("GUI.GetProperties", properties=["skin"])["skin"]["id"]
+            except RuntimeError:
+                continue
+            if active == SKIN:
+                break
+    if active != SKIN:
+        raise RuntimeError("Kodi did not activate Terminal 80 after installing the build")
+    if palette and palette != "SKINDEFAULT":
+        rpc("Settings.SetSettingValue", setting="lookandfeel.skincolors", value=palette)
+    # Home.xml builds the saved script.skinshortcuts menu on load.
+    xbmc.executebuiltin("ActivateWindow(Home)")
+    xbmc.sleep(2500)
+    xbmc.log(f"{TITLE}: Terminal 80 active; loaded the configured Home screen", xbmc.LOGINFO)
+
 def main():
     dialog = xbmcgui.Dialog()
     if xbmc.getInfoLabel("System.BuildVersion").split(".", 1)[0] != "21":
@@ -707,28 +786,11 @@ def main():
             + "\n".join(lines)
             + "\n\nInstall the listed programs, then the Home menu options will work.",
         )
-    if dialog.yesno(TITLE, "The build is installed. Switch to Terminal 80 now?",
-                    yeslabel="Use Terminal 80", nolabel="Keep current skin"):
-        try:
-            palette = (RESOURCES / "palette.txt").read_text(encoding="utf-8").strip()
-            if not rpc("Settings.SetSettingValue", setting="lookandfeel.skin", value=SKIN):
-                raise RuntimeError("Kodi rejected the skin change")
-            xbmc.sleep(1200)
-            active = rpc("GUI.GetProperties", properties=["skin"])["skin"]["id"]
-            if active != SKIN:
-                if not dialog.yesno(
-                    TITLE,
-                    "Kodi may have reloaded while building the Home menu. Try switching to Terminal 80 again?",
-                    yeslabel="Switch skin", nolabel="Keep current skin",
-                ):
-                    return
-                if not rpc("Settings.SetSettingValue", setting="lookandfeel.skin", value=SKIN):
-                    raise RuntimeError("Kodi rejected the skin change")
-            if palette != "SKINDEFAULT":
-                rpc("Settings.SetSettingValue", setting="lookandfeel.skincolors", value=palette)
-        except RuntimeError as error:
-            xbmc.log(f"{TITLE}: {error}", xbmc.LOGWARNING)
-            dialog.ok(TITLE, "Choose Terminal 80 in Settings → Interface → Skin.")
+    try:
+        activate_terminal_skin()
+    except Exception as error:
+        xbmc.log(f"{TITLE}: Could not finish Terminal 80 setup: {error}", xbmc.LOGERROR)
+        dialog.ok(TITLE, f"Add-ons were installed, but Kodi could not finish the skin setup. {error}")
     xbmc.executebuiltin("UpdateAddonRepos")
 
 
