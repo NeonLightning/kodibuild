@@ -54,51 +54,26 @@ def restore_first_run_services(was_enabled):
             xbmc.log(f"{TITLE}: Could not restore {addon_id}: {error}", xbmc.LOGDEBUG)
 
 
-class WipeOptionsDialog(xbmcgui.WindowXMLDialog):
-    OPTIONS = [
-        ("addons", "Installed add-ons (this wizard and build repositories are kept)"),
-        ("addon_data", "Add-on settings and data, including sign-ins and caches"),
-        ("kodi_settings", "Kodi preferences and personal data: sources, favorites, profiles, keymaps and playlists"),
-    ]
-    CHECK_IDS = {301: "addons", 302: "addon_data", 303: "kodi_settings"}
+WIPE_OPTIONS = [
+    ("addons", "Installed add-ons (keeps wizard and build repositories)"),
+    ("addon_data", "Add-on settings/data (including sign-ins and caches)"),
+    ("kodi_settings", "Kodi settings/personal data (sources, favorites, profiles, keymaps, playlists)"),
+]
 
-    def __init__(self, *args):
-        super().__init__(*args)
-        self.values = {key: True for key, _ in self.OPTIONS}
-        self.result = None
 
-    def onInit(self):
-        for index, (key, label) in enumerate(self.OPTIONS):
-            control = self.getControl(301 + index)
-            control.setLabel(label)
-            control.setSelected(self.values[key])
-        self.setFocusId(301)
-
-    def onClick(self, control_id):
-        if control_id in self.CHECK_IDS:
-            key = self.CHECK_IDS[control_id]
-            self.values[key] = self.getControl(control_id).isSelected()
-        elif control_id == 304:
-            self.result = dict(self.values)
-            self.close()
-        elif control_id == 305:
-            self.result = None
-            self.close()
-
-    def onAction(self, action):
-        action_id = action.getId()
-        focus_id = self.getFocusId()
-        if action_id == 4 and focus_id in (301, 302, 303, 304):
-            self.setFocusId(focus_id + 1)
-        elif action_id == 3 and focus_id in (302, 303, 304, 305):
-            self.setFocusId(focus_id - 1)
-        elif action_id == 2 and focus_id == 304:
-            self.setFocusId(305)
-        elif action_id == 1 and focus_id == 305:
-            self.setFocusId(304)
-        elif action_id in (10, 92):
-            self.result = None
-            self.close()
+def select_wipe_options(dialog):
+    # Kodi's native multi-select renders independent checkboxes and handles
+    # remote-control focus/navigation using the active skin and resolution.
+    selected = dialog.multiselect(
+        "Choose what to wipe",
+        [label for _key, label in WIPE_OPTIONS],
+        preselect=list(range(len(WIPE_OPTIONS))),
+    )
+    if selected is None:
+        return None
+    chosen = set(selected)
+    return {key: index in chosen
+            for index, (key, _label) in enumerate(WIPE_OPTIONS)}
 
 
 def rpc(method, **params):
@@ -453,8 +428,18 @@ def available_addons(requested):
                     "origin": origin,
                 }
                 current = available.get(addon_id)
-                if current is None or version_key(version) > version_key(current.get("version", "")):
-                    available[addon_id] = candidate
+                pinned_origin = origins.get(addon_id)
+                # For locked add-ons, the selected repository is authoritative,
+                # even if JSON-RPC reported a newer copy from another feed.
+                if pinned_origin and origin == pinned_origin:
+                    if (current is None or current.get("origin") != pinned_origin
+                            or version_key(version) >= version_key(current.get("version", ""))):
+                        available[addon_id] = candidate
+                elif not pinned_origin:
+                    if (current is None or not current.get("_catalog_database")
+                            or version_key(version) >= version_key(current.get("version", ""))):
+                        candidate["_catalog_database"] = True
+                        available[addon_id] = candidate
         except (OSError, sqlite3.Error) as error:
             xbmc.log(f"{TITLE}: Could not read Kodi's repository catalog database: {error}", xbmc.LOGDEBUG)
     return available
@@ -614,7 +599,7 @@ def install(progress, wipe):
                 and (addon_dir / addon_id / "addon.xml").is_file()):
             continue
         origin = package.get("origin", "")
-        if origin != "repository.xbmc.org" and origin not in present:
+        if origin and origin != "repository.xbmc.org" and origin not in present:
             raise RuntimeError(f"Required repository is not installed: {origin}")
         available = catalog.get(addon_id)
         if available and package.get("path_contains") and package["path_contains"] not in available.get("path", ""):
@@ -632,6 +617,11 @@ def install(progress, wipe):
                 raise InterruptedError("Installation cancelled.")
             if monitor.abortRequested():
                 raise InterruptedError("Kodi is shutting down.")
+            # Match the install-confirmation handling used by established Kodi
+            # build wizards: automatically accept Kodi's add-on install prompt.
+            if xbmc.getCondVisibility("Window.IsTopMost(yesnodialog)"):
+                xbmc.executebuiltin("SendClick(yesnodialog,11)")
+                xbmc.sleep(150)
             present = installed()
             current = present.get(addon_id, {}).get("version", "")
             if current and version_key(current) >= version_key(desired):
@@ -680,10 +670,7 @@ def main():
     # Existing Jellyfin clients can leave first-run setup windows above the
     # wizard. Pause those services while the user chooses the reset scope.
     was_enabled = stop_first_run_services()
-    wipe_dialog = WipeOptionsDialog("WipeOptions.xml", str(HERE), "Default", "720p")
-    wipe_dialog.doModal()
-    wipe = wipe_dialog.result
-    del wipe_dialog
+    wipe = select_wipe_options(dialog)
     if wipe is None:
         restore_first_run_services(was_enabled)
         return
