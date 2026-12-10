@@ -1,10 +1,10 @@
 [
   {
     "id": "repository.jellyfin.kodi",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "origin": "repository.jellyfin.kodi",
-    "url": "https://kodi.jellyfin.org/repository.jellyfin.kodi.zip",
-    "sha256": "7409807249c9cc43c6b3b0df3fb9baa380bc62afcc8ad464444a95261a437ba6",
+    "url": "https://raw.githubusercontent.com/NeonLightning/neonlightning.github.io/main/repo/repository.jellyfin.kodi/repository.jellyfin.kodi-1.0.1.zip",
+    "sha256": "e8ace51764e505b9f4ab2519759ad8b07d24cad3e42ec4b914f84c3960450b27",
     "folder": "repository.jellyfin.kodi"
   },
   {
@@ -50,12 +50,14 @@
   {
     "id": "plugin.video.jellycon",
     "version": "1.1.0+py3",
-    "origin": "repository.jellyfin.kodi"
+    "origin": "repository.jellyfin.kodi",
+    "path_contains": "/py3/"
   },
   {
     "id": "plugin.video.jellyfin",
     "version": "2.2.0+py3",
-    "origin": "repository.jellyfin.kodi"
+    "origin": "repository.jellyfin.kodi",
+    "path_contains": "/py3/"
   },
   {
     "id": "plugin.video.pov",

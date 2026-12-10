@@ -43,6 +43,21 @@ def installed():
     return {addon["addonid"]: addon for addon in result.get("addons", [])}
 
 
+def version_key(version):
+    return tuple((0, int(part)) if part.isdigit() else (1, part)
+                 for part in re.findall(r"\d+|[^\d]+", version or ""))
+
+
+def addon_directory_version(addon_dir, addon_id):
+    manifest = addon_dir / addon_id / "addon.xml"
+    if not manifest.is_file():
+        return ""
+    try:
+        return ET.parse(manifest).getroot().get("version", "")
+    except ET.ParseError:
+        return ""
+
+
 def kodi_platform():
     # Check Android first: some Android Kodi builds also identify as Linux.
     for name in ("Android", "Linux", "Windows", "OSX", "iOS", "ATV2",
@@ -192,20 +207,6 @@ def stage_package(package, work):
     return target
 
 
-def merge_settings(source, target):
-    fresh = ET.fromstring(source)
-    if not target.exists():
-        return ET.tostring(fresh, encoding="utf-8", xml_declaration=True)
-    current = ET.parse(target)
-    if current.getroot().tag != "settings":
-        raise ValueError(f"Unexpected settings format for {target.parent.name}")
-    root = current.getroot()
-    ids = {entry.get("id") for entry in fresh}
-    root[:] = [entry for entry in root if entry.get("id") not in ids]
-    root.extend(fresh)
-    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
-
-
 def prepare_preferences(profile, unavailable):
     resources = RESOURCES / "preferences"
     staged = []
@@ -218,26 +219,35 @@ def prepare_preferences(profile, unavailable):
         if content is None:
             staged.append((relative, target, None))
             continue
-        replacement = (merge_settings(content, target) if source.name == "settings.xml"
-                       else content)
-        staged.append((relative, target, replacement))
+        staged.append((relative, target, content))
     return staged
 
 
 def apply_preferences(staged, profile):
-    existing = [item for item in staged if item[1].is_file()]
+    # Replace the complete build-owned skin settings and Home menu. Back up all
+    # prior files first so stale shortcuts and stale skin settings do not survive.
+    managed_roots = sorted({item[0].parts[0] for item in staged})
+    existing = []
+    for root in managed_roots:
+        directory = profile / root
+        if directory.is_dir():
+            existing.extend((root, path) for path in directory.rglob("*") if path.is_file())
     if existing:
         backups = profile / "script.terminal80.wizard" / "backups"
         backups.mkdir(parents=True, exist_ok=True)
-        backup = backups / time.strftime("%Y%m%d-%H%M%S")
+        backup = backups / (time.strftime("%Y%m%d-%H%M%S") + f"-{time.time_ns()}")
         backup.mkdir()
-        for relative, target, _ in existing:
-            saved = backup / relative
+        for root, target in existing:
+            saved = backup / root / target.relative_to(profile / root)
             saved.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(target, saved)
+
+    for root in managed_roots:
+        directory = profile / root
+        if directory.is_dir():
+            shutil.rmtree(directory)
     for _, target, replacement in staged:
         if replacement is None:
-            target.unlink(missing_ok=True)
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         temporary = target.with_name(target.name + ".terminal80-tmp")
@@ -248,15 +258,23 @@ def apply_preferences(staged, profile):
 def enable_packages(lock, monitor):
     expected = {item["id"] for item in lock}
     xbmc.executebuiltin("UpdateLocalAddons", True)
-    for _ in range(20):
+    for _ in range(60):
         found = installed()
-        if expected <= found.keys():
+        outdated = [
+            f"{item['id']} ({found[item['id']]['version']} < {item['version']})"
+            for item in lock
+            if item["id"] in found
+            and version_key(found[item["id"]].get("version", "")) < version_key(item.get("version", ""))
+        ]
+        if expected <= found.keys() and not outdated:
             break
         if monitor.waitForAbort(0.5):
             raise InterruptedError("Kodi is shutting down")
     else:
-        missing = ", ".join(sorted(expected - found.keys()))
-        raise RuntimeError("Kodi did not discover: " + missing)
+        missing = sorted(expected - found.keys())
+        if missing:
+            raise RuntimeError("Kodi did not discover: " + ", ".join(missing))
+        raise RuntimeError("Kodi did not load updated packages: " + ", ".join(outdated))
     pending = [aid for aid in sorted(expected) if not found[aid]["enabled"]]
     while pending:
         for aid in pending:
@@ -271,6 +289,48 @@ def enable_packages(lock, monitor):
         pending = retry
 
 
+def available_addons():
+    result = rpc("Addons.GetAddons", installed=False, properties=["version", "path"])
+    return {addon["addonid"]: addon for addon in result.get("addons", [])}
+
+
+def wait_for_repository_catalog(requested, present, progress, monitor):
+    expected = [item for item in requested if item["id"] not in present]
+    if not expected:
+        return {}
+    deadline = time.monotonic() + 90
+    last = {}
+    while time.monotonic() < deadline:
+        if monitor.abortRequested():
+            raise InterruptedError("Kodi is shutting down.")
+        last = available_addons()
+        ready = True
+        for package in expected:
+            addon = last.get(package["id"])
+            if not addon or version_key(addon.get("version", "")) < version_key(package["version"]):
+                ready = False
+                break
+            required_path = package.get("path_contains")
+            if required_path and required_path not in addon.get("path", ""):
+                ready = False
+                break
+        if ready:
+            return last
+        progress.update(40, "Waiting for Kodi to refresh add-on repositories...")
+        if monitor.waitForAbort(3):
+            raise InterruptedError("Kodi is shutting down.")
+    stale = []
+    for package in expected:
+        addon = last.get(package["id"])
+        if not addon:
+            stale.append(f"{package['id']} is not listed by its repository")
+        elif version_key(addon.get("version", "")) < version_key(package["version"]):
+            stale.append(f"{package['id']} is at {addon.get('version')}, expected {package['version']}")
+        elif package.get("path_contains") and package["path_contains"] not in addon.get("path", ""):
+            stale.append(f"{package['id']} is still using the old package path")
+    raise RuntimeError("Kodi's repository catalog is not ready: " + "; ".join(stale))
+
+
 def install(progress):
     platform = kodi_platform()
     all_packages = json.loads((RESOURCES / "addons-lock.json").read_text(encoding="utf-8"))
@@ -282,67 +342,90 @@ def install(progress):
     monitor = xbmc.Monitor()
     staged = prepare_preferences(profile, unavailable)
     present = installed()
-    missing_repositories = [
+    stale_repositories = [
         item for item in repositories
-        if item["id"] not in present and not (addon_dir / item["id"] / "addon.xml").is_file()
+        if version_key(present.get(item["id"], {}).get("version", "")) < version_key(item["version"])
+        and version_key(addon_directory_version(addon_dir, item["id"])) < version_key(item["version"])
     ]
 
-    # Install repository add-ons first. Kodi then owns package selection and updates.
+    # Stage repositories serially to reduce transient memory use on Android TV.
     with TemporaryDirectory(prefix=".terminal80-", dir=addon_dir.parent) as temporary:
         work = Path(temporary)
-        with ThreadPoolExecutor(max_workers=4) as workers:
-            paths = []
-            for count, path in enumerate(
-                workers.map(lambda item: stage_package(item, work), missing_repositories), 1
-            ):
-                paths.append(path)
-                progress.update(
-                    int(count * 35 / max(1, len(missing_repositories))),
-                    f"Preparing repository {path.name}",
-                )
-                if progress.iscanceled() or monitor.abortRequested():
-                    raise InterruptedError("Installation cancelled before applying changes.")
+        paths = []
+        for count, package in enumerate(stale_repositories, 1):
+            path = stage_package(package, work)
+            paths.append(path)
+            progress.update(
+                int(count * 35 / max(1, len(stale_repositories))),
+                f"Preparing repository {path.name}",
+            )
+            if progress.iscanceled() or monitor.abortRequested():
+                raise InterruptedError("Installation cancelled before applying changes.")
         if progress.iscanceled() or monitor.abortRequested():
             raise InterruptedError("Installation cancelled before applying changes.")
         for path in paths:
             destination = addon_dir / path.name
             if destination.exists():
-                raise RuntimeError(f"Add-on appeared while staging: {path.name}. Run the wizard again.")
+                backup_root = profile / "script.terminal80.wizard" / "backups" / "repositories"
+                backup = backup_root / (time.strftime("%Y%m%d-%H%M%S") + f"-{time.time_ns()}") / path.name
+                backup.parent.mkdir(parents=True, exist_ok=True)
+                destination.rename(backup)
             path.rename(destination)
 
     progress.update(38, "Registering add-on repositories")
     enable_packages(repositories, monitor)
-    xbmc.executebuiltin("UpdateAddonRepos", True)
+    xbmc.executebuiltin("UpdateAddonRepos")
+
+    # Apply build-owned settings before optional upstream installs so a failed
+    # repository cannot leave the old skin/Home layout active.
+    progress.update(39, "Applying the shared Home menu and skin settings")
+    apply_preferences(staged, profile)
+    catalog = wait_for_repository_catalog(requested, present, progress, monitor)
 
     present = installed()
     for count, package in enumerate(requested, 1):
         addon_id = package["id"]
-        if addon_id in present:
+        desired = package["version"]
+        current = present.get(addon_id, {}).get("version", "")
+        if current and version_key(current) >= version_key(desired):
             continue
         origin = package.get("origin", "")
         if origin != "repository.xbmc.org" and origin not in present:
             raise RuntimeError(f"Required repository is not installed: {origin}")
+        available = catalog.get(addon_id)
+        if available and package.get("path_contains") and package["path_contains"] not in available.get("path", ""):
+            raise RuntimeError(f"{addon_id} is listed with an obsolete package URL.")
         progress.update(
             40 + int(count * 42 / max(1, len(requested))),
             f"Installing {addon_id} from {origin}",
         )
-        xbmc.executebuiltin(f"InstallAddon({addon_id})", True)
-        deadline = time.monotonic() + 120
+        xbmc.executebuiltin(f"InstallAddon({addon_id})")
+        deadline = time.monotonic() + 180
+        started = time.monotonic()
+        last_update = -4.0
         while time.monotonic() < deadline:
+            if progress.iscanceled():
+                raise InterruptedError("Installation cancelled.")
             if monitor.abortRequested():
                 raise InterruptedError("Kodi is shutting down.")
             present = installed()
-            if addon_id in present:
+            current = present.get(addon_id, {}).get("version", "")
+            if current and version_key(current) >= version_key(desired):
                 break
+            elapsed = time.monotonic() - started
+            if elapsed - last_update >= 4:
+                progress.update(
+                    40 + int(count * 42 / max(1, len(requested))),
+                    f"Waiting for Kodi to install {addon_id} ({elapsed:.0f}s)",
+                )
+                last_update = elapsed
             monitor.waitForAbort(0.5)
         else:
             raise RuntimeError(
-                f"Kodi did not install {addon_id} from {origin}. "
-                "Confirm Kodi's repository installation prompt and run the wizard again."
+                f"Kodi did not install {addon_id} {desired} from {origin} within 3 minutes. "
+                "Check Kodi's confirmation prompt and the repository connection, then retry."
             )
 
-    progress.update(86, "Applying the build's settings")
-    apply_preferences(staged, profile)
     progress.update(92, "Enabling add-ons in Kodi")
     enable_packages(lock, monitor)
     progress.update(100, "Build installed")
@@ -356,8 +439,9 @@ def main():
     if not dialog.yesno(
         TITLE,
         "Install Terminal 80, its repositories and add-ons, and apply the shared Home menu and preferences? "
-        "This is intended for a fresh Kodi profile. Existing add-on files and accounts are preserved. "
-        "The wizard backs up settings it replaces.",
+        "This resets Terminal 80's skin settings and Home menu to the build defaults. "
+        "Existing add-ons and their sign-in/account data are kept. The previous Terminal 80 settings "
+        "and Home menu are backed up before replacement.",
         yeslabel="Install build", nolabel="Cancel",
     ):
         return

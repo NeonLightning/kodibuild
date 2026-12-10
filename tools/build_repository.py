@@ -12,6 +12,7 @@ PUBLIC = ROOT / "docs"
 CATALOG = ROOT.parent / "neonlightning.github.io" / "repo"
 REPO_ID = "repository.terminal80.build"
 WIZARD_ID = "script.terminal80.wizard"
+JELLYFIN_REPO_ID = "repository.jellyfin.kodi"
 index = ET.Element("addons")
 for source in sorted((ROOT / "addons").iterdir()):
     if not source.is_dir():
@@ -25,11 +26,13 @@ for source in sorted((ROOT / "addons").iterdir()):
         output = PUBLIC / addon_id
     elif addon_id == WIZARD_ID:
         output = CATALOG / addon_id
+    elif addon_id == JELLYFIN_REPO_ID:
+        output = CATALOG / addon_id
     else:
         continue
     output.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source / "icon.png", output / "icon.png")
-    if addon_id == WIZARD_ID:
+    if addon_id in (WIZARD_ID, JELLYFIN_REPO_ID):
         shutil.copyfile(source / "addon.xml", output / "addon.xml")
     package = output / f"{addon_id}-{version}.zip"
     with ZipFile(package, "w", compression=ZIP_DEFLATED) as archive:
