@@ -299,7 +299,6 @@ def wait_for_repository_catalog(requested, present, progress, monitor):
         item for item in requested
         if item["id"] not in present
         or version_key(present[item["id"]].get("version", "")) < version_key(item["version"])
-        or (item.get("path_contains") and item.get("path_contains") not in present[item["id"]].get("path", ""))
     ]
     if not expected:
         return {}
