@@ -630,6 +630,19 @@ def wait_for_repository_catalog(requested, present, progress, monitor):
     raise RuntimeError("Kodi's repository catalog is not ready: " + "; ".join(stale))
 
 
+def install_splash():
+    source = RESOURCES / "splash.png"
+    if not source.is_file():
+        raise RuntimeError("The Terminal 80 PCjr startup image is missing from the wizard package.")
+    home = Path(xbmcvfs.translatePath("special://home"))
+    target = home / "media" / "splash.png"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(target.name + ".terminal80-tmp")
+    shutil.copyfile(source, temporary)
+    os.replace(temporary, target)
+    xbmc.log(f"{TITLE}: Installed the Terminal 80 PCjr startup splash", xbmc.LOGINFO)
+
+
 def install(progress, wipe):
     platform = kodi_platform()
     all_packages = json.loads((RESOURCES / "addons-lock.json").read_text(encoding="utf-8"))
@@ -759,6 +772,7 @@ def install(progress, wipe):
 
     progress.update(92, "Applying host settings and Home menu")
     apply_preferences(staged, profile, wipe["addon_data"])
+    install_splash()
     activate_terminal_skin()
     xbmc.executebuiltin("Dialog.Close(all,true)")
     xbmc.log(f"{TITLE}: Build files restored; Kodi will close for a clean add-on and skin scan", xbmc.LOGINFO)
@@ -809,7 +823,7 @@ def main():
         return
     if not dialog.yesno(
         TITLE,
-        "Install the Terminal 80 build and apply the host's shared settings and Home menu? "
+        "Install the Terminal 80 build, apply the host's shared settings and Home menu, and set the PCjr startup splash? "
         "The checked groups will be wiped first. The wizard and required build repositories are kept. "
         "Kodi's active SQLite databases are kept while Kodi is running. Host login details, tokens, API keys "
         "and local source paths are not included.",
@@ -842,7 +856,7 @@ def main():
         )
     dialog.ok(
         TITLE,
-        "The build files, add-ons, settings, and Home menu are in place. Kodi will close now; "
+        "The build files, add-ons, settings, Home menu, and PCjr startup splash are in place. Kodi will close now; "
         "reopen Kodi to load Terminal 80 and finish building the Home menu.",
     )
     # Match established build wizards: exit without Kodi flushing its old

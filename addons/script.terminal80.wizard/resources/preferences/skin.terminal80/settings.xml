@@ -4,14 +4,23 @@
   <setting id="home.tilecolor" type="bool">false</setting>
   <setting id="disableshowcase" type="bool">true</setting>
   <setting id="home.hidewidgetbox" type="bool">true</setting>
-  <setting id="tmdbhelper.disablepvr" type="bool">false</setting>
-  <setting id="global.hideobjectshadows" type="bool">false</setting>
-  <setting id="tmdbhelper.disablepersonstats" type="bool">false</setting>
+  <setting id="artwork.landscape" type="bool">false</setting>
+  <setting id="global.widescreen" type="bool">false</setting>
+  <setting id="background.showvisualisation" type="bool">false</setting>
+  <setting id="skinviewtypes.view.disabled.550" type="bool">false</setting>
+  <setting id="artistslideshow.animate" type="bool">false</setting>
+  <setting id="header.mainheadercount" type="bool">true</setting>
+  <setting id="global.eminenceonestyle" type="bool">false</setting>
+  <setting id="home.showdiscart" type="bool">false</setting>
+  <setting id="tmdbhelper.forcewidgetcontainer" type="bool">false</setting>
+  <setting id="terminallive" type="bool">true</setting>
+  <setting id="disablevideolyrics" type="bool">false</setting>
   <setting id="Store_Widget6_Landscape" type="bool">true</setting>
-  <setting id="enablecolorfilter" type="bool">false</setting>
-  <setting id="store_init" type="bool">true</setting>
+  <setting id="global.hideobjectshadows" type="bool">false</setting>
+  <setting id="tmdbhelper.disablepvr" type="bool">false</setting>
   <setting id="Store_Widget3_Genres" type="bool">true</setting>
   <setting id="artistslideshow.enabled" type="bool">false</setting>
+  <setting id="enablecolorfilter" type="bool">false</setting>
   <setting id="disable.mainheader" type="bool">false</setting>
   <setting id="showosddiffusecolors" type="bool">false</setting>
   <setting id="SkinShortcuts-FullMenu" type="bool">true</setting>
@@ -46,6 +55,7 @@
   <setting id="disable.clockheader" type="bool">false</setting>
   <setting id="background.showvideo" type="bool">false</setting>
   <setting id="tmdbhelper.enabledesaturate" type="bool">false</setting>
+  <setting id="store_init" type="bool">true</setting>
   <setting id="switchsides" type="bool">false</setting>
   <setting id="global.fanart" type="bool">false</setting>
   <setting id="furniture.alphabet" type="bool">true</setting>
@@ -81,27 +91,8 @@
   <setting id="indicator.watched" type="bool">false</setting>
   <setting id="debuginfo" type="bool">false</setting>
   <setting id="skinviewtypes.view.disabled.55" type="bool">false</setting>
+  <setting id="tmdbhelper.disablepersonstats" type="bool">false</setting>
   <setting id="music.showuserratings" type="bool">true</setting>
-  <setting id="artwork.landscape" type="bool">false</setting>
-  <setting id="global.widescreen" type="bool">false</setting>
-  <setting id="background.showvisualisation" type="bool">false</setting>
-  <setting id="skinviewtypes.view.disabled.550" type="bool">false</setting>
-  <setting id="artistslideshow.animate" type="bool">false</setting>
-  <setting id="header.mainheadercount" type="bool">true</setting>
-  <setting id="global.eminenceonestyle" type="bool">false</setting>
-  <setting id="home.showdiscart" type="bool">false</setting>
-  <setting id="tmdbhelper.forcewidgetcontainer" type="bool">false</setting>
-  <setting id="terminallive" type="bool">true</setting>
-  <setting id="disablevideolyrics" type="bool">false</setting>
-  <setting id="TMDbHelper.Date.Format" type="string" />
-  <setting id="Store_Widget3_Target" type="string">videos</setting>
-  <setting id="home.fallbackwidget" type="string" />
-  <setting id="home.style" type="string">Default</setting>
-  <setting id="skin.forcedview.addons" type="string" />
-  <setting id="Widget.1111.Label" type="string" />
-  <setting id="skin.forcedview.tvshows" type="string" />
-  <setting id="home.fallbackwidget.target" type="string" />
-  <setting id="Widget.1116.Label" type="string" />
   <setting id="widget.1101" type="string" />
   <setting id="TMDbHelper.Blur.Size" type="string" />
   <setting id="skin.forcedview.files" type="string" />
@@ -203,4 +194,13 @@
   <setting id="Store_Widget6_Content" type="string">videodb://recentlyaddedepisodes</setting>
   <setting id="home.fallbackwidget.node" type="string" />
   <setting id="startupplaylist" type="string" />
+  <setting id="TMDbHelper.Date.Format" type="string" />
+  <setting id="Store_Widget3_Target" type="string">videos</setting>
+  <setting id="home.fallbackwidget" type="string" />
+  <setting id="home.style" type="string">Default</setting>
+  <setting id="skin.forcedview.addons" type="string" />
+  <setting id="Widget.1111.Label" type="string" />
+  <setting id="skin.forcedview.tvshows" type="string" />
+  <setting id="home.fallbackwidget.target" type="string" />
+  <setting id="Widget.1116.Label" type="string" />
 </settings>
