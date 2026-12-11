@@ -546,7 +546,7 @@ def dependency_order(requested, catalog, present):
             return
         current = present.get(addon_id, {}).get("version", "")
         required = packages.get(addon_id)
-        if addon_id in present and (
+        if present.get(addon_id, {}).get("enabled") and (
                 required is None
                 or version_key(current) >= version_key(required.get("version", ""))):
             visited.add(addon_id)
@@ -557,7 +557,7 @@ def dependency_order(requested, catalog, present):
             if dependency.get("optional"):
                 continue
             dependency_id = dependency.get("addonId", dependency.get("addonid", ""))
-            if not dependency_id or dependency_id in present:
+            if not dependency_id or present.get(dependency_id, {}).get("enabled"):
                 continue
             if dependency_id not in packages:
                 candidate = catalog.get(dependency_id)
@@ -592,7 +592,7 @@ def dependency_order(requested, catalog, present):
 def wait_for_repository_catalog(requested, present, progress, monitor):
     expected = [
         item for item in requested
-        if item["id"] not in present
+        if not present.get(item["id"], {}).get("enabled")
         or version_key(present[item["id"]].get("version", "")) < version_key(item["version"])
     ]
     if not expected:
@@ -706,6 +706,7 @@ def install(progress, wipe):
             desired = package["version"]
             current = present.get(addon_id, {}).get("version", "")
             if (not wipe["addons"] and current
+                    and present[addon_id].get("enabled")
                     and version_key(current) >= version_key(desired)
                     and (addon_dir / addon_id / "addon.xml").is_file()):
                 continue
@@ -767,7 +768,9 @@ def install(progress, wipe):
 
         # 8nime's build restore marks bundled add-ons installed before Kodi exits;
         # Kodi then rescans their new addon.xml versions on the next launch.
-        register_installed_addons([item["id"] for item in lock], enabled=True)
+        enabled_ids = {item["id"] for item in lock}
+        enabled_ids.update(addon_id for addon_id, _ in staged_packages)
+        register_installed_addons(sorted(enabled_ids), enabled=True)
         register_installed_addons(["plugin.video.jellycon"], enabled=False)
 
     progress.update(92, "Applying host settings and Home menu")
