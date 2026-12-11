@@ -461,7 +461,7 @@
   <setting id="dev.disable.season.filter" default="true">false</setting>
   <setting id="dev.disable.show.packs" default="true">false</setting>
   <setting id="dev.disable.show.filter" default="true">false</setting>
-  <setting id="alldebrid.notification.range">3</setting>
+  <setting id="alldebrid.notification.range">4</setting>
   <setting id="premiumize.notification.range" default="true" />
   <setting id="realdebrid.notification.range" default="true" />
   <setting id="umbrella.colorbuttonset" default="true">false</setting>

@@ -19,8 +19,8 @@
   <setting id="auto_import_hours">1</setting>
   <setting id="continue_watching">true</setting>
   <setting id="import_ratings" default="true">true</setting>
-  <setting id="import_status">Nothing new on Simkl since the last sync.</setting>
-  <setting id="import_missing" default="true" />
+  <setting id="import_status">0 episodes, 0 movies marked</setting>
+  <setting id="import_missing">0 movies, 1 shows, 0 episodes</setting>
   <setting id="exclude_livetv">false</setting>
   <setting id="exclude_http" default="true">false</setting>
   <setting id="exclude_plugin" default="true">false</setting>

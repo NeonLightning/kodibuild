@@ -1,12 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <settings>
-  <setting id="disableshowcase" type="bool">true</setting>
   <setting id="home.hidewidgetbox" type="bool">true</setting>
   <setting id="tmdbhelper.enableblur" type="bool">false</setting>
   <setting id="home.tilecolor" type="bool">false</setting>
-  <setting id="terminallive" type="bool">true</setting>
-  <setting id="music.autovis" type="bool">false</setting>
-  <setting id="disablevideolyrics" type="bool">false</setting>
+  <setting id="disableshowcase" type="bool">true</setting>
   <setting id="tmdbhelper.disablepvr" type="bool">false</setting>
   <setting id="global.hideobjectshadows" type="bool">false</setting>
   <setting id="tmdbhelper.disablepersonstats" type="bool">false</setting>
@@ -79,6 +76,7 @@
   <setting id="skinviewtypes.view.disabled.52" type="bool">false</setting>
   <setting id="header.colormatch" type="bool">false</setting>
   <setting id="skinviewtypes.view.disabled.51" type="bool">false</setting>
+  <setting id="music.autovis" type="bool">false</setting>
   <setting id="lists.dontshowextralabels" type="bool">false</setting>
   <setting id="indicator.watched" type="bool">false</setting>
   <setting id="debuginfo" type="bool">false</setting>
@@ -93,6 +91,8 @@
   <setting id="global.eminenceonestyle" type="bool">false</setting>
   <setting id="home.showdiscart" type="bool">false</setting>
   <setting id="tmdbhelper.forcewidgetcontainer" type="bool">false</setting>
+  <setting id="terminallive" type="bool">true</setting>
+  <setting id="disablevideolyrics" type="bool">false</setting>
   <setting id="TMDbHelper.Date.Format" type="string" />
   <setting id="Store_Widget3_Target" type="string">videos</setting>
   <setting id="home.fallbackwidget" type="string" />

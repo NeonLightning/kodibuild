@@ -129,13 +129,35 @@ def filter_packages_for_platform(lock, platform):
 
 
 def strip_unavailable_actions(data, filename, unavailable):
-    if not unavailable or not any(addon_id.encode("utf-8") in data for addon_id in unavailable):
-        return data
     ids = tuple(unavailable)
     if filename.endswith(".properties"):
+        try:
+            entries = json.loads(data.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            entries = None
+        if isinstance(entries, list):
+            cleaned = [
+                entry for entry in entries
+                if isinstance(entry, list) and len(entry) >= 4
+                and not any(
+                    addon_id in json.dumps(entry, ensure_ascii=False)
+                    for addon_id in ids
+                )
+            ]
+            if len(cleaned) != len(entries):
+                xbmc.log(
+                    f"{TITLE}: Removed {len(entries) - len(cleaned)} malformed or unavailable "
+                    "Skin Shortcuts property entries",
+                    xbmc.LOGINFO,
+                )
+            return (json.dumps(cleaned, ensure_ascii=False, indent=4) + "\n").encode("utf-8")
+        if not unavailable or not any(addon_id.encode("utf-8") in data for addon_id in unavailable):
+            return data
         lines = data.decode("utf-8", errors="replace").splitlines()
         lines = [line for line in lines if not any(addon_id in line for addon_id in ids)]
         return ("\n".join(lines) + ("\n" if lines else "")).encode("utf-8") or None
+    if not unavailable or not any(addon_id.encode("utf-8") in data for addon_id in unavailable):
+        return data
     if filename.endswith(".xml"):
         try:
             root = ET.fromstring(data)
@@ -227,7 +249,8 @@ def stage_package(package, work):
                 break
             digest.update(chunk)
             destination.write(chunk)
-    if digest.hexdigest() != package["sha256"]:
+    expected_sha256 = package.get("sha256")
+    if expected_sha256 and digest.hexdigest() != expected_sha256:
         raise ValueError(f"Downloaded package checksum changed for {addon_id}")
     target = work / addon_id
     target.mkdir()
@@ -279,6 +302,29 @@ def remove_path(path):
         path.unlink(missing_ok=True)
     elif path.is_dir():
         shutil.rmtree(path)
+
+
+def register_installed_addons(addon_ids, enabled=True):
+    database_dir = Path(xbmcvfs.translatePath("special://profile/Database"))
+    databases = sorted(database_dir.glob("Addons*.db"))
+    if not databases:
+        raise RuntimeError("Kodi's add-on database is missing.")
+    database = max(
+        databases,
+        key=lambda path: int(re.search(r"Addons(\d+)\.db$", path.name).group(1))
+        if re.search(r"Addons(\d+)\.db$", path.name) else 0,
+    )
+    timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
+    with sqlite3.connect(str(database), timeout=15) as connection:
+        for addon_id in addon_ids:
+            connection.execute(
+                "INSERT OR IGNORE INTO installed (addonID, enabled, installDate) VALUES (?, ?, ?)",
+                (addon_id, int(enabled), timestamp),
+            )
+            connection.execute(
+                "UPDATE installed SET enabled = ? WHERE addonID = ?",
+                (int(enabled), addon_id),
+            )
 
 
 def reset_profile(profile, addon_dir, repositories, wipe, progress):
@@ -383,10 +429,11 @@ def apply_preferences(staged, profile, wipe_addon_data):
     xbmc.log(f"{TITLE}: Applied {applied} host preference and Home-menu files", xbmc.LOGINFO)
     return applied
 
-def enable_packages(lock, monitor, keep_disabled=()):
+def enable_packages(lock, monitor, keep_disabled=(), refresh=True):
     expected = {item["id"] for item in lock}
     keep_disabled = set(keep_disabled)
-    xbmc.executebuiltin("UpdateLocalAddons", True)
+    if refresh:
+        xbmc.executebuiltin("UpdateLocalAddons", True)
     for _ in range(60):
         found = installed()
         outdated = [
@@ -497,7 +544,11 @@ def dependency_order(requested, catalog, present):
     def visit(addon_id):
         if addon_id in visited or addon_id in visiting:
             return
-        if addon_id in present:
+        current = present.get(addon_id, {}).get("version", "")
+        required = packages.get(addon_id)
+        if addon_id in present and (
+                required is None
+                or version_key(current) >= version_key(required.get("version", ""))):
             visited.add(addon_id)
             return
         visiting.add(addon_id)
@@ -542,6 +593,7 @@ def wait_for_repository_catalog(requested, present, progress, monitor):
     expected = [
         item for item in requested
         if item["id"] not in present
+        or version_key(present[item["id"]].get("version", "")) < version_key(item["version"])
     ]
     if not expected:
         return {}
@@ -615,131 +667,133 @@ def install(progress, wipe):
             if destination.exists():
                 remove_path(destination)
             path.rename(destination)
+        register_installed_addons([path.name for path in paths])
 
     progress.update(35, "Installing and enabling build repositories first")
     enable_packages(repositories, monitor)
     xbmc.executebuiltin("UpdateAddonRepos")
 
-    # Register the required repositories before applying any selected reset.
-    # The repositories themselves are retained by reset_profile().
-    reset_profile(profile, addon_dir, repositories, wipe, progress)
-    xbmc.executebuiltin("UpdateAddonRepos")
-
+    # Keep repositories live while packages are resolved and staged. The selected
+    # profile wipe happens only after every required package has downloaded and
+    # passed ZIP/addon.xml validation.
     present = installed()
     present = {
         addon_id: details for addon_id, details in present.items()
         if (addon_dir / addon_id / "addon.xml").is_file()
     }
-    catalog = wait_for_repository_catalog(requested, present, progress, monitor)
+    catalog_present = {} if wipe["addons"] else present
+    catalog = wait_for_repository_catalog(requested, catalog_present, progress, monitor)
+    requested = dependency_order(requested, catalog, {} if wipe["addons"] else present)
 
-    present = installed()
-    requested = dependency_order(requested, catalog, present)
-    for count, package in enumerate(requested, 1):
-        addon_id = package["id"]
-        desired = package["version"]
-        current = present.get(addon_id, {}).get("version", "")
-        if (current and version_key(current) >= version_key(desired)
-                and (addon_dir / addon_id / "addon.xml").is_file()):
-            continue
-        origin = package.get("origin", "")
-        if origin and origin != "repository.xbmc.org" and origin not in present:
-            raise RuntimeError(f"Required repository is not installed: {origin}")
-        available = catalog.get(addon_id)
-        if available and package.get("path_contains") and package["path_contains"] not in available.get("path", ""):
-            raise RuntimeError(f"{addon_id} is listed with an obsolete package URL.")
-        progress.update(
-            40 + int(count * 42 / max(1, len(requested))),
-            f"Installing {addon_id} from {origin}",
-        )
-        xbmc.executebuiltin(f"InstallAddon({addon_id})")
-        deadline = time.monotonic() + 180
-        started = time.monotonic()
-        last_update = -4.0
-        while time.monotonic() < deadline:
-            if progress.iscanceled():
-                raise InterruptedError("Installation cancelled.")
-            if monitor.abortRequested():
-                raise InterruptedError("Kodi is shutting down.")
-            # Match the install-confirmation handling used by established Kodi
-            # build wizards: automatically accept Kodi's add-on install prompt.
-            if xbmc.getCondVisibility("Window.IsTopMost(yesnodialog)"):
-                xbmc.executebuiltin("SendClick(yesnodialog,11)")
-                xbmc.sleep(150)
-            present = installed()
+    staged_packages = []
+    with TemporaryDirectory(prefix=".terminal80-build-", dir=addon_dir.parent) as temporary:
+        work = Path(temporary)
+        for count, package in enumerate(requested, 1):
+            addon_id = package["id"]
+            desired = package["version"]
             current = present.get(addon_id, {}).get("version", "")
-            if current and version_key(current) >= version_key(desired):
-                if addon_id in {"plugin.video.jellycon", "plugin.video.jellyfin"}:
-                    # Stop first-run server dialogs from covering the next install.
-                    try:
-                        rpc("Addons.SetAddonEnabled", addonid=addon_id, enabled=False)
-                    except RuntimeError as error:
-                        xbmc.log(f"{TITLE}: Could not pause first-run service for {addon_id}: {error}", xbmc.LOGDEBUG)
-                    xbmc.sleep(750)
-                    xbmc.executebuiltin("Dialog.Close(all,true)")
-                    progress.create(TITLE, f"Installed {addon_id}; continuing the build…")
-                break
-            elapsed = time.monotonic() - started
-            if elapsed - last_update >= 4:
-                progress.update(
-                    40 + int(count * 42 / max(1, len(requested))),
-                    f"Waiting for Kodi to install {addon_id} ({elapsed:.0f}s)",
+            if (not wipe["addons"] and current
+                    and version_key(current) >= version_key(desired)
+                    and (addon_dir / addon_id / "addon.xml").is_file()):
+                continue
+            origin = package.get("origin", "")
+            if origin and origin != "repository.xbmc.org" and origin not in present:
+                raise RuntimeError(f"Required repository is not installed: {origin}")
+            available = catalog.get(addon_id, {})
+            package_origin = available.get("origin", "")
+            package_url = available.get("path", "")
+            package_version = available.get("version", "")
+            if version_key(package_version) < version_key(desired):
+                raise RuntimeError(
+                    f"{addon_id} catalog entry is {package_version or 'missing'}, expected at least {desired}."
                 )
-                last_update = elapsed
-            monitor.waitForAbort(0.5)
-        else:
-            raise RuntimeError(
-                f"Kodi did not install {addon_id} {desired} from {origin} within 3 minutes. "
-                "Check Kodi's confirmation prompt and the repository connection, then retry."
+            if origin and package_origin and origin != package_origin:
+                raise RuntimeError(
+                    f"{addon_id} was resolved from {package_origin}; the build requires {origin}."
+                )
+            if package.get("path_contains") and package.get("path_contains") not in package_url:
+                raise RuntimeError(f"{addon_id} is listed with an obsolete package URL.")
+            if not package_url or urlsplit(package_url).scheme != "https":
+                raise RuntimeError(f"{addon_id} has no secure package URL in its repository catalog.")
+
+            progress.update(
+                40 + int(count * 42 / max(1, len(requested))),
+                f"Preparing {addon_id} {package_version} from {package_origin or origin}",
+            )
+            staged_dir = stage_package({
+                "id": addon_id,
+                "version": package_version,
+                "url": package_url,
+                "folder": addon_id,
+                "sha256": "",
+            }, work)
+            staged_packages.append((addon_id, staged_dir))
+            if progress.iscanceled() or monitor.abortRequested():
+                raise InterruptedError("Installation cancelled while preparing add-ons.")
+
+        if progress.iscanceled() or monitor.abortRequested():
+            raise InterruptedError("Installation cancelled before applying the build.")
+
+        reset_profile(profile, addon_dir, repositories, wipe, progress)
+        for count, (addon_id, staged_dir) in enumerate(staged_packages, 1):
+            current_details = installed().get(addon_id, {})
+            if current_details.get("enabled"):
+                try:
+                    rpc("Addons.SetAddonEnabled", addonid=addon_id, enabled=False)
+                except RuntimeError as error:
+                    xbmc.log(f"{TITLE}: Could not stop {addon_id} before build restore: {error}", xbmc.LOGDEBUG)
+                xbmc.executebuiltin(f"StopScript({addon_id})")
+            destination = addon_dir / addon_id
+            if destination.exists():
+                remove_path(destination)
+            staged_dir.rename(destination)
+            progress.update(
+                82 + int(count * 8 / max(1, len(staged_packages))),
+                f"Restoring {addon_id}",
             )
 
-    progress.update(90, "Enabling add-ons in Kodi")
-    # JellyCon is installed with the build but left disabled so Kodi does not
-    # launch its server selection/setup flow during installation.
-    enable_packages(lock, monitor, keep_disabled={"plugin.video.jellycon"})
-    progress.update(95, "Applying the host settings and Home menu")
+        # 8nime's build restore marks bundled add-ons installed before Kodi exits;
+        # Kodi then rescans their new addon.xml versions on the next launch.
+        register_installed_addons([item["id"] for item in lock], enabled=True)
+        register_installed_addons(["plugin.video.jellycon"], enabled=False)
+
+    progress.update(92, "Applying host settings and Home menu")
     apply_preferences(staged, profile, wipe["addon_data"])
-    xbmc.executebuiltin("UpdateLocalAddons", True)
-    xbmc.sleep(1500)
+    activate_terminal_skin()
     xbmc.executebuiltin("Dialog.Close(all,true)")
-    progress.create(TITLE, "Build installed")
-    progress.update(100, "Build installed")
+    xbmc.log(f"{TITLE}: Build files restored; Kodi will close for a clean add-on and skin scan", xbmc.LOGINFO)
+    progress.update(100, "Build files restored; Kodi will close")
     return platform, unavailable
 
 
 def activate_terminal_skin():
+    user_data = Path(xbmcvfs.translatePath("special://profile"))
+    settings_file = user_data / "guisettings.xml"
+    if settings_file.is_file():
+        try:
+            root = ET.parse(settings_file).getroot()
+        except ET.ParseError as error:
+            raise RuntimeError(f"Kodi's guisettings.xml is invalid: {error}")
+    else:
+        root = ET.Element("settings", version="2")
     palette = (RESOURCES / "palette.txt").read_text(encoding="utf-8").strip()
-    active = rpc("GUI.GetProperties", properties=["skin"])["skin"]["id"]
-    if active != SKIN:
-        if not rpc("Settings.SetSettingValue", setting="lookandfeel.skin", value=SKIN):
-            raise RuntimeError("Kodi rejected the Terminal 80 skin selection")
-        deadline = time.monotonic() + 12
-        while time.monotonic() < deadline:
-            xbmc.sleep(300)
-            try:
-                active = rpc("GUI.GetProperties", properties=["skin"])["skin"]["id"]
-            except RuntimeError:
-                continue
-            if active == SKIN:
-                break
-    if active != SKIN:
-        xbmc.executebuiltin("ReloadSkin")
-        deadline = time.monotonic() + 8
-        while time.monotonic() < deadline:
-            xbmc.sleep(300)
-            try:
-                active = rpc("GUI.GetProperties", properties=["skin"])["skin"]["id"]
-            except RuntimeError:
-                continue
-            if active == SKIN:
-                break
-    if active != SKIN:
-        raise RuntimeError("Kodi did not activate Terminal 80 after installing the build")
+    values = {"lookandfeel.skin": SKIN}
     if palette and palette != "SKINDEFAULT":
-        rpc("Settings.SetSettingValue", setting="lookandfeel.skincolors", value=palette)
-    # Home.xml builds the saved script.skinshortcuts menu on load.
-    xbmc.executebuiltin("ActivateWindow(Home)")
-    xbmc.sleep(2500)
-    xbmc.log(f"{TITLE}: Terminal 80 active; loaded the configured Home screen", xbmc.LOGINFO)
+        values["lookandfeel.skincolors"] = palette
+    for setting_id, value in values.items():
+        node = next(
+            (item for item in root.iter("setting") if item.get("id") == setting_id),
+            None,
+        )
+        if node is None:
+            node = ET.SubElement(root, "setting", {"id": setting_id})
+        node.attrib.pop("default", None)
+        node.text = value
+    ET.indent(root, space="  ")
+    temporary = settings_file.with_name(settings_file.name + ".terminal80-tmp")
+    temporary.write_bytes(ET.tostring(root, encoding="utf-8", xml_declaration=True))
+    os.replace(temporary, settings_file)
+    xbmc.log(f"{TITLE}: Terminal 80 skin and color scheme saved for Kodi restart", xbmc.LOGINFO)
 
 def main():
     dialog = xbmcgui.Dialog()
@@ -786,12 +840,14 @@ def main():
             + "\n".join(lines)
             + "\n\nInstall the listed programs, then the Home menu options will work.",
         )
-    try:
-        activate_terminal_skin()
-    except Exception as error:
-        xbmc.log(f"{TITLE}: Could not finish Terminal 80 setup: {error}", xbmc.LOGERROR)
-        dialog.ok(TITLE, f"Add-ons were installed, but Kodi could not finish the skin setup. {error}")
-    xbmc.executebuiltin("UpdateAddonRepos")
+    dialog.ok(
+        TITLE,
+        "The build files, add-ons, settings, and Home menu are in place. Kodi will close now; "
+        "reopen Kodi to load Terminal 80 and finish building the Home menu.",
+    )
+    # Match established build wizards: exit without Kodi flushing its old
+    # in-memory settings/add-on registry over the just-restored profile files.
+    os._exit(1)
 
 
 if __name__ == "__main__":
