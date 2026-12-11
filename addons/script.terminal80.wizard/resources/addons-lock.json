@@ -40,6 +40,12 @@
     "folder": "repository.umbrellaplug.github.io"
   },
   {
+    "id": "script.module.magneto",
+    "version": "6.11.01",
+    "origin": "repository.neonlightning",
+    "path_contains": "script.module.magneto-6.11.01.zip"
+  },
+  {
     "id": "plugin.video.anicli.couch",
     "version": "0.4.20",
     "origin": "repository.neonlightning",
