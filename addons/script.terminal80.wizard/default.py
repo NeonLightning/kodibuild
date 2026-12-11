@@ -858,17 +858,16 @@ def main():
         restore_first_run_services(was_enabled)
         return
     wipe_names = {
-        "addons": "installed add-ons",
-        "addon_data": "add-on settings and sign-ins",
-        "kodi_settings": "Kodi settings and personal data",
+        "addons": "add-ons",
+        "addon_data": "add-on data and sign-ins",
+        "kodi_settings": "Kodi settings",
     }
     selected_wipes = ", ".join(wipe_names[key] for key, _ in WIPE_OPTIONS if wipe[key])
     if not dialog.yesno(
         TITLE,
-        "Install the Terminal 80 build, apply the host's shared settings and Home menu, and set the PCjr startup splash?\n\n"
-        f"This run will wipe: {selected_wipes or 'nothing'}.\n\n"
-        "The wizard and required build repositories are kept. Kodi's active SQLite databases are kept while Kodi is running. "
-        "Host login details, tokens, API keys and local source paths are not included.",
+        "Install the Terminal 80 build?\n"
+        f"Wipe: {selected_wipes or 'nothing'}.\n"
+        "Applies shared settings, Home menu, and PCjr splash. Personal logins are not included.",
         yeslabel="Install build", nolabel="Cancel",
     ):
         restore_first_run_services(was_enabled)
