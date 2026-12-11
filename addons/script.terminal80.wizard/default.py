@@ -88,7 +88,7 @@ def rpc(method, **params):
 
 def installed():
     result = rpc("Addons.GetAddons", installed=True, enabled="all",
-                 properties=["version", "enabled"])
+                 properties=["version", "enabled", "path"])
     return {addon["addonid"]: addon for addon in result.get("addons", [])}
 
 
@@ -557,12 +557,25 @@ def dependency_order(requested, catalog, present):
             if dependency.get("optional"):
                 continue
             dependency_id = dependency.get("addonId", dependency.get("addonid", ""))
-            if not dependency_id or present.get(dependency_id, {}).get("enabled"):
+            if not dependency_id or dependency_id.startswith(("xbmc.", "kodi.")):
+                continue
+            installed_dependency = present.get(dependency_id, {})
+            minimum = dependency.get("version", dependency.get("minversion", ""))
+            if (installed_dependency.get("enabled") and
+                    version_key(installed_dependency.get("version", "")) >= version_key(minimum)):
                 continue
             if dependency_id not in packages:
                 candidate = catalog.get(dependency_id)
-                if not candidate or not candidate.get("version"):
-                    continue
+                if not candidate or not candidate.get("version") or not candidate.get("path"):
+                    raise RuntimeError(
+                        f"Required dependency {dependency_id} for {addon_id} is unavailable. "
+                        "Refresh the repositories and retry before wiping the profile."
+                    )
+                if version_key(candidate["version"]) < version_key(minimum):
+                    raise RuntimeError(
+                        f"Required dependency {dependency_id} for {addon_id} needs {minimum}; "
+                        f"the repository lists {candidate['version']}."
+                    )
                 packages[dependency_id] = {
                     "id": dependency_id,
                     "version": candidate["version"],
@@ -689,14 +702,24 @@ def install(progress, wipe):
     # Keep repositories live while packages are resolved and staged. The selected
     # profile wipe happens only after every required package has downloaded and
     # passed ZIP/addon.xml validation.
-    present = installed()
+    all_present = installed()
+    system_roots = tuple(
+        Path(xbmcvfs.translatePath(root)).resolve()
+        for root in ("special://xbmc/addons", "special://xbmcbinaddons")
+    )
+    system_present = {
+        addon_id: details for addon_id, details in all_present.items()
+        if details.get("path") and any(
+            Path(details["path"]).resolve().is_relative_to(root) for root in system_roots
+        )
+    }
     present = {
-        addon_id: details for addon_id, details in present.items()
+        addon_id: details for addon_id, details in all_present.items()
         if (addon_dir / addon_id / "addon.xml").is_file()
     }
-    catalog_present = {} if wipe["addons"] else present
+    catalog_present = system_present if wipe["addons"] else {**present, **system_present}
     catalog = wait_for_repository_catalog(requested, catalog_present, progress, monitor)
-    requested = dependency_order(requested, catalog, {} if wipe["addons"] else present)
+    requested = dependency_order(requested, catalog, catalog_present)
 
     staged_packages = []
     with TemporaryDirectory(prefix=".terminal80-build-", dir=addon_dir.parent) as temporary:
@@ -777,6 +800,16 @@ def install(progress, wipe):
     apply_preferences(staged, profile, wipe["addon_data"])
     install_splash()
     activate_terminal_skin()
+    pending_dir = profile / WIZARD_ID
+    pending_dir.mkdir(parents=True, exist_ok=True)
+    pending_file = pending_dir / "postinstall.json"
+    ordered_ids = list(dict.fromkeys(
+        [item["id"] for item in repositories + requested]
+    ))
+    ordered_ids = [addon_id for addon_id in ordered_ids if addon_id != "plugin.video.jellycon"]
+    temporary = pending_file.with_suffix(".tmp")
+    temporary.write_text(json.dumps({"enabled": ordered_ids}), encoding="utf-8")
+    os.replace(temporary, pending_file)
     xbmc.executebuiltin("Dialog.Close(all,true)")
     xbmc.log(f"{TITLE}: Build files restored; Kodi will close for a clean add-on and skin scan", xbmc.LOGINFO)
     progress.update(100, "Build files restored; Kodi will close")
@@ -860,7 +893,8 @@ def main():
     dialog.ok(
         TITLE,
         "The build files, add-ons, settings, Home menu, and PCjr startup splash are in place. Kodi will close now; "
-        "reopen Kodi to load Terminal 80 and finish building the Home menu.",
+        "reopen Kodi to load Terminal 80 and finish building the Home menu. "
+        "Jellyfin will ask for a personal sign-in on a clean profile; no login or token is stored in this build.",
     )
     # Match established build wizards: exit without Kodi flushing its old
     # in-memory settings/add-on registry over the just-restored profile files.

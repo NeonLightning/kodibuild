@@ -110,7 +110,7 @@ def main():
     copied_menu = 0
     if menu_source.is_dir():
         for source in sorted(menu_source.iterdir()):
-            if source.is_file() and source.suffix.lower() in {".xml", ".properties", ".hash"}:
+            if source.is_file() and source.suffix.lower() in {".xml", ".properties"}:
                 menu_destination.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, menu_destination / source.name)
                 copied_menu += 1
