@@ -40,10 +40,18 @@
     "folder": "repository.umbrellaplug.github.io"
   },
   {
-    "id": "script.module.magneto",
-    "version": "6.11.01",
-    "origin": "repository.neonlightning",
-    "path_contains": "script.module.magneto-6.11.01.zip"
+    "id": "repository.cocoscrapers",
+    "version": "1.0.1",
+    "origin": "repository.cocoscrapers",
+    "url": "https://cocojoe2411.github.io/repository.cocoscrapers-1.0.1.zip",
+    "sha256": "e27a9bf1ecbe1d3622220b17100f8baaf23eab3f180c904bee65725b15c9dcb6",
+    "folder": "repository.cocoscrapers"
+  },
+  {
+    "id": "script.module.cocoscrapers",
+    "version": "1.0.45",
+    "origin": "repository.cocoscrapers",
+    "path_contains": "script.module.cocoscrapers-1.0.45.zip"
   },
   {
     "id": "plugin.video.anicli.couch",

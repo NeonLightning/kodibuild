@@ -24,6 +24,7 @@ SECRET_WORDS = {
     "oauth", "password", "passwd", "pin", "refreshtoken", "secret", "token",
     "userid", "username", "userkey", "isauthed", "accountstatus",
 }
+TRANSIENT_SETTING_IDS = {"script.simkl": {"import_status", "import_missing"}}
 SENSITIVE_URL_OR_PATH = re.compile(r"(^|[._-])(url|baseurl|path|filepath|folderpath)([._-]|$)", re.I)
 
 
@@ -59,13 +60,13 @@ def is_sensitive(node):
     return False
 
 
-def sanitize_settings(path):
+def sanitize_settings(path, addon_id):
     tree = ET.parse(path)
     root = tree.getroot()
     parents = {child: parent for parent in root.iter() for child in list(parent)}
     removed = []
     for node in list(root.iter("setting")):
-        if is_sensitive(node):
+        if is_sensitive(node) or node.get("id", "") in TRANSIENT_SETTING_IDS.get(addon_id, set()):
             removed.append(node.get("id", "(unknown)"))
             parent = parents.get(node)
             if parent is not None:
@@ -121,18 +122,18 @@ def main():
         if not source.is_file():
             continue
         try:
-            sanitized, removed = sanitize_settings(source)
+            sanitized, removed = sanitize_settings(source, addon_id)
         except ET.ParseError as error:
             raise SystemExit(f"Cannot safely export {addon_id}/settings.xml: {error}")
         target = PREFERENCES / addon_id / "settings.xml"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(sanitized)
-        print(f"Exported {addon_id}/settings.xml; removed {len(removed)} credential/path fields")
+        print(f"Exported {addon_id}/settings.xml; removed {len(removed)} sensitive/transient fields")
         if removed:
             print("  filtered setting IDs: " + ", ".join(removed))
         exported += 1
         removed_total += len(removed)
-    print(f"Exported {exported} add-on settings files and {copied_menu} Home-menu files; filtered {removed_total} sensitive fields.")
+    print(f"Exported {exported} add-on settings files and {copied_menu} Home-menu files; filtered {removed_total} sensitive/transient fields.")
 
 
 if __name__ == "__main__":

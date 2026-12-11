@@ -311,8 +311,8 @@
   <setting id="torbox.saveToCloud" default="true">false</setting>
   <setting id="tb_cloud.enabled">true</setting>
   <setting id="provider.external.enabled">true</setting>
-  <setting id="external_provider.name">magneto</setting>
-  <setting id="external_provider.module">script.module.magneto</setting>
+  <setting id="external_provider.name">cocoscrapers</setting>
+  <setting id="external_provider.module">script.module.cocoscrapers</setting>
   <setting id="plexshare.enable" default="true">false</setting>
   <setting id="plexshare.priority" default="true">10</setting>
   <setting id="plex.device_id" default="true" />

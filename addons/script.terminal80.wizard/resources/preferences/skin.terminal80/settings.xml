@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <settings>
-  <setting id="home.hidewidgetbox" type="bool">true</setting>
   <setting id="tmdbhelper.enableblur" type="bool">false</setting>
   <setting id="home.tilecolor" type="bool">false</setting>
   <setting id="disableshowcase" type="bool">true</setting>
+  <setting id="home.hidewidgetbox" type="bool">true</setting>
   <setting id="tmdbhelper.disablepvr" type="bool">false</setting>
   <setting id="global.hideobjectshadows" type="bool">false</setting>
   <setting id="tmdbhelper.disablepersonstats" type="bool">false</setting>
